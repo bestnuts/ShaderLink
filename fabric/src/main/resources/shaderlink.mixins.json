@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "me.bestnuts.shaderlink.fabric.mixin",
+  "client": [
+    "EntityRenderDispatcherMixin",
+    "GameRendererMixin",
+    "GuiRendererMixin",
+    "ItemFeatureRendererMixin",
+    "LevelRendererMixin",
+    "NameTagGlyphRendererMixin",
+    "QuadParticleFeatureRendererMixin",
+    "RenderPassMixin",
+    "TextGlyphRendererMixin",
+    "accessor.GuiRendererInvoker",
+    "accessor.RenderSetupAccessor",
+    "accessor.RenderTypeAccessor",
+    "accessor.RenderTypeInvoker",
+    "accessor.RenderTypeFeatureRendererInvoker",
+    "accessor.QuadParticlePreparedGroupAccessor",
+    "accessor.TextureBindingAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

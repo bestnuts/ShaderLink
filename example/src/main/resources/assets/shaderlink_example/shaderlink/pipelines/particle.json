@@ -1,0 +1,12 @@
+{
+  "passes": [
+    {
+      "name": "world_particle_tint",
+      "type": "particle",
+      "vertex": "shaderlink_example:shaders/core/particle.vsh",
+      "fragment": "shaderlink_example:shaders/examples/particle_tint.fsh",
+      "blend": "alpha",
+      "priority": 0
+    }
+  ]
+}

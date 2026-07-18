@@ -1,0 +1,99 @@
+package me.bestnuts.shaderlink.api.pipeline;
+
+import me.bestnuts.shaderlink.api.shader.ShaderProgram;
+
+import java.util.Objects;
+import java.util.Optional;
+
+public record RenderPassDefinition(
+        String name,
+        RenderPassType type,
+        Optional<WorldRenderStage> worldStage,
+        ShaderProgram program,
+        BlendMode blendMode,
+        RenderState renderState,
+        int priority
+) implements RenderPass {
+
+    public RenderPassDefinition(
+            String name,
+            RenderPassType type,
+            ShaderProgram program,
+            BlendMode blendMode,
+            int priority
+    ) {
+        this(
+                name,
+                type,
+                Objects.requireNonNull(type, "type").worldStage(),
+                program,
+                blendMode,
+                RenderState.defaults(type),
+                priority
+        );
+    }
+
+    public RenderPassDefinition(
+            String name,
+            RenderPassType type,
+            Optional<WorldRenderStage> worldStage,
+            ShaderProgram program,
+            BlendMode blendMode,
+            int priority
+    ) {
+        this(name, type, worldStage, program, blendMode, RenderState.defaults(type), priority);
+    }
+
+    public RenderPassDefinition {
+        name = requireName(name);
+        Objects.requireNonNull(type, "type");
+        worldStage = Objects.requireNonNull(worldStage, "worldStage");
+        Objects.requireNonNull(program, "program");
+        Objects.requireNonNull(blendMode, "blendMode");
+        Objects.requireNonNull(renderState, "renderState");
+        validateStage(type, worldStage);
+        validateBlockLayers(type, renderState);
+        validateDepthState(type, renderState);
+    }
+
+    private static void validateDepthState(RenderPassType type, RenderState state) {
+        if (type.executionKind() == RenderExecutionKind.GEOMETRY) {
+            return;
+        }
+        if (state.depthTest() != DepthTest.ALWAYS || state.depthWrite()) {
+            throw new IllegalArgumentException("depth state is only configurable for geometry render types");
+        }
+    }
+
+    private static void validateBlockLayers(RenderPassType type, RenderState state) {
+        if (type == RenderPassType.BLOCK && state.blockLayers().isEmpty()) {
+            throw new IllegalArgumentException("blockLayers must not be empty for BLOCK");
+        }
+        if (type != RenderPassType.BLOCK && !state.blockLayers().isEmpty()) {
+            throw new IllegalArgumentException("blockLayers are only supported for BLOCK");
+        }
+    }
+
+    private static void validateStage(RenderPassType type, Optional<WorldRenderStage> stage) {
+        if (type.executionKind() == RenderExecutionKind.WORLD_STAGE) {
+            WorldRenderStage worldStage = stage.orElseThrow(
+                    () -> new IllegalArgumentException("worldStage is required for " + type)
+            );
+            if (!type.supports(worldStage)) {
+                throw new IllegalArgumentException(type + " does not support world stage " + worldStage);
+            }
+            return;
+        }
+        if (stage.isPresent()) {
+            throw new IllegalArgumentException("worldStage is not supported for " + type);
+        }
+    }
+
+    private static String requireName(String value) {
+        String name = Objects.requireNonNull(value, "name");
+        if (name.isBlank()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
+        return name;
+    }
+}

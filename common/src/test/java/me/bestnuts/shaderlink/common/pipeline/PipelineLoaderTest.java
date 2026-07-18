@@ -1,0 +1,225 @@
+package me.bestnuts.shaderlink.common.pipeline;
+
+import me.bestnuts.shaderlink.api.pipeline.BlendMode;
+import me.bestnuts.shaderlink.api.pipeline.BlockRenderLayer;
+import me.bestnuts.shaderlink.api.pipeline.ColorWriteMask;
+import me.bestnuts.shaderlink.api.pipeline.DepthTest;
+import me.bestnuts.shaderlink.api.pipeline.RenderPass;
+import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
+import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
+import org.junit.jupiter.api.Test;
+
+import java.io.StringReader;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PipelineLoaderTest {
+
+    private final PipelineLoader loader = new PipelineLoader();
+
+    @Test
+    void loadsCompletePipeline() {
+        ShaderPipelineDefinition pipeline = load("""
+                {
+                  "passes": [
+                    {
+                      "name": "color_grade",
+                      "type": "fullscreen",
+                      "vertex": "example:shaders/core/fullscreen.vsh",
+                      "fragment": "example:shaders/core/color_grade.fsh",
+                      "blend": "alpha",
+                      "priority": 20
+                    }
+                  ]
+                }
+                """);
+
+        RenderPass pass = pipeline.passes().getFirst();
+
+        assertEquals("example:color_grade", pipeline.id());
+        assertEquals("color_grade", pass.name());
+        assertEquals(RenderPassType.FULLSCREEN, pass.type());
+        assertEquals("example:shaders/core/fullscreen.vsh", pass.program().vertexShader().toString());
+        assertEquals("example:shaders/core/color_grade.fsh", pass.program().fragmentShader().toString());
+        assertEquals(BlendMode.ALPHA, pass.blendMode());
+        assertEquals(20, pass.priority());
+    }
+
+    @Test
+    void appliesOptionalDefaults() {
+        ShaderPipelineDefinition pipeline = load("""
+                {
+                  "passes": [
+                    {
+                      "name": "main",
+                      "type": "fullscreen",
+                      "vertex": "example:shaders/core/fullscreen.vsh",
+                      "fragment": "example:shaders/core/main.fsh"
+                    }
+                  ]
+                }
+                """);
+
+        RenderPass pass = pipeline.passes().getFirst();
+
+        assertEquals(BlendMode.OPAQUE, pass.blendMode());
+        assertEquals(0, pass.priority());
+        assertEquals(DepthTest.ALWAYS, pass.renderState().depthTest());
+        assertEquals(ColorWriteMask.RGBA, pass.renderState().colorWrite());
+    }
+
+    @Test
+    void loadsRenderStateAndBlockLayers() {
+        ShaderPipelineDefinition pipeline = load(pass(
+                "block",
+                "example:main.vsh",
+                """
+                ,"state": {
+                  "depth_test": "equal",
+                  "depth_write": true,
+                  "cull": true,
+                  "color_write": "rgb",
+                  "block_layers": ["solid", "cutout"]
+                }
+                """
+        ));
+
+        RenderPass pass = pipeline.passes().getFirst();
+
+        assertEquals(DepthTest.EQUAL, pass.renderState().depthTest());
+        assertTrue(pass.renderState().depthWrite());
+        assertTrue(pass.renderState().cull());
+        assertEquals(ColorWriteMask.RGB, pass.renderState().colorWrite());
+        assertEquals(Set.of(BlockRenderLayer.SOLID, BlockRenderLayer.CUTOUT), pass.renderState().blockLayers());
+    }
+
+    @Test
+    void rejectsInvalidRenderState() {
+        assertFailure(
+                pass("fullscreen", "example:main.vsh", ",\"state\":{\"depth_write\":true}"),
+                "$.passes[0]",
+                "depth state is only configurable"
+        );
+        assertFailure(
+                pass("entity", "example:main.vsh", ",\"state\":{\"block_layers\":[\"solid\"]}"),
+                "$.passes[0]",
+                "blockLayers are only supported"
+        );
+        assertFailure(
+                pass("block", "example:main.vsh", ",\"state\":{\"block_layers\":[]}"),
+                "$.passes[0].state.block_layers",
+                "must not be empty"
+        );
+        assertFailure(
+                pass("block", "example:main.vsh", ",\"state\":{\"block_layers\":[\"solid\",\"solid\"]}"),
+                "$.passes[0].state.block_layers[1]",
+                "duplicate value"
+        );
+    }
+
+    @Test
+    void reportsUnknownAndMissingFieldsAtTheirPaths() {
+        assertFailure("{\"passess\": []}", "$.passess", "unknown field");
+        assertFailure("{\"passes\": [{}]}", "$.passes[0].name", "required field is missing");
+        assertFailure("""
+                {"passes": [{
+                  "name": "main",
+                  "type": "fullscreen",
+                  "vertex": "example:main.vsh",
+                  "fragment": "example:main.fsh",
+                  "blned": "alpha"
+                }]}
+                """, "$.passes[0].blned", "unknown field");
+    }
+
+    @Test
+    void rejectsWrongJsonTypesAndUnsupportedValues() {
+        assertFailure("[]", "$", "expected object");
+        assertFailure("{\"passes\": {}}", "$.passes", "expected array");
+        assertFailure(pass("fullscreen", "example:main.vsh", ",\"priority\":1.5"), "$.passes[0].priority", "expected integer");
+        assertFailure(pass("compute", "example:main.vsh", ""), "$.passes[0].type", "unsupported value");
+        assertFailure(pass("fullscreen", "main.vsh", ""), "$.passes[0].vertex", "must be namespaced");
+    }
+
+    @Test
+    void loadsDeclaredRenderElementTypes() {
+        ShaderPipelineDefinition pipeline = load(pass("entity", "example:main.vsh", ""));
+
+        assertEquals(RenderPassType.ENTITY, pipeline.passes().getFirst().type());
+    }
+
+    @Test
+    void loadsDefaultAndExplicitTerrainStages() {
+        ShaderPipelineDefinition defaultStage = load(pass("terrain", "example:main.vsh", ""));
+        ShaderPipelineDefinition explicitStage = load(pass(
+                "terrain",
+                "example:main.vsh",
+                ",\"stage\":\"after_translucent_terrain\""
+        ));
+
+        assertEquals(
+                WorldRenderStage.AFTER_OPAQUE_TERRAIN,
+                defaultStage.passes().getFirst().worldStage().orElseThrow()
+        );
+        assertEquals(
+                WorldRenderStage.AFTER_TRANSLUCENT_TERRAIN,
+                explicitStage.passes().getFirst().worldStage().orElseThrow()
+        );
+    }
+
+    @Test
+    void rejectsStageWithoutMatchingRenderType() {
+        assertFailure(
+                pass("fullscreen", "example:main.vsh", ",\"stage\":\"after_opaque_terrain\""),
+                "$.passes[0]",
+                "worldStage is not supported"
+        );
+        assertFailure(
+                pass("terrain", "example:main.vsh", ",\"stage\":\"after_sky\""),
+                "$.passes[0]",
+                "does not support world stage"
+        );
+    }
+
+    @Test
+    void rejectsRemovedBindingFieldsAndDuplicatePassNames() {
+        assertFailure(
+                pass("fullscreen", "example:main.vsh", ",\"samplers\":[\"Sampler0\"]"),
+                "$.passes[0].samplers",
+                "unknown field"
+        );
+        assertFailure("""
+                {"passes": [
+                  {"name":"same","type":"fullscreen","vertex":"example:a.vsh","fragment":"example:a.fsh"},
+                  {"name":"same","type":"fullscreen","vertex":"example:b.vsh","fragment":"example:b.fsh"}
+                ]}
+                """, "$", "duplicate render pass");
+    }
+
+    private ShaderPipelineDefinition load(String json) {
+        return loader.load("example:color_grade", new StringReader(json));
+    }
+
+    private String pass(String type, String vertex, String additionalFields) {
+        return """
+                {"passes":[{
+                  "name":"main",
+                  "type":"%s",
+                  "vertex":"%s",
+                  "fragment":"example:main.fsh"%s
+                }]}
+                """.formatted(type, vertex, additionalFields);
+    }
+
+    private void assertFailure(String json, String path, String reason) {
+        PipelineLoadingException exception = assertThrows(PipelineLoadingException.class, () -> load(json));
+
+        assertTrue(exception.getMessage().contains(path), exception.getMessage());
+        assertTrue(exception.getMessage().contains(reason), exception.getMessage());
+    }
+}

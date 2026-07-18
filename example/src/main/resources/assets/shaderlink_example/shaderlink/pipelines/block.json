@@ -1,0 +1,19 @@
+{
+  "passes": [
+    {
+      "name": "block_marker",
+      "type": "block",
+      "vertex": "shaderlink_example:shaders/core/block.vsh",
+      "fragment": "shaderlink_example:shaders/examples/block_marker.fsh",
+      "blend": "alpha",
+      "state": {
+        "depth_test": "less_equal",
+        "depth_write": false,
+        "cull": false,
+        "color_write": "rgba",
+        "block_layers": ["solid", "cutout", "translucent"]
+      },
+      "priority": 0
+    }
+  ]
+}

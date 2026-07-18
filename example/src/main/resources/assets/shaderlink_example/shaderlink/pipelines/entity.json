@@ -1,0 +1,12 @@
+{
+  "passes": [
+    {
+      "name": "entity_marker",
+      "type": "entity",
+      "vertex": "shaderlink_example:shaders/core/entity.vsh",
+      "fragment": "shaderlink_example:shaders/examples/entity_marker.fsh",
+      "blend": "alpha",
+      "priority": 0
+    }
+  ]
+}

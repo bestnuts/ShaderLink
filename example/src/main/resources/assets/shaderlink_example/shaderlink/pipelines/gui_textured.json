@@ -1,0 +1,12 @@
+{
+  "passes": [
+    {
+      "name": "gui_textured_tint",
+      "type": "gui_textured",
+      "vertex": "shaderlink_example:shaders/core/gui_textured.vsh",
+      "fragment": "shaderlink_example:shaders/examples/gui_textured_tint.fsh",
+      "blend": "alpha",
+      "priority": 0
+    }
+  ]
+}

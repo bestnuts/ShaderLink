@@ -1,0 +1,22 @@
+[versions]
+loom = "1.17-SNAPSHOT"
+minecraft = "26.2"
+fabric_loader = "0.19.3"
+fabric_api = "0.152.1+26.2"
+mod = "1.0.0"
+junit = "5.13.4"
+junit_platform = "1.13.4"
+jspecify = "1.0.0"
+gson = "2.14.0"
+
+[libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric_loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric_loader" }
+fabric_api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric_api" }
+junit_jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit_platform_launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit_platform" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+
+[plugins]
+loom = { id = "net.fabricmc.fabric-loom", version.ref = "loom" }
