@@ -1,5 +1,9 @@
 # ShaderLink Pipeline
 
+## Iris active shader pack
+
+Fullscreen passes execute after the shader pack's final composite through ShaderLink's independent OpenGL device. Entity model vertices and world item quads are captured during submission, preserved in one ordered frame queue, and replayed immediately before fullscreen passes. GUI, textured GUI, text, and GUI item passes remain active. World-stage, block, particle, and non-model entity passes are skipped until their replay implementations are added...
+
 ## 목적
 
 기존 렌더러가 완성한 결과 위에서 독립적인 셰이더 패스를 실행하는 구조...
@@ -40,7 +44,7 @@ assets/<namespace>/shaders/include/<name>.glsl
   "fragment": "example:shaders/core/block_overlay.fsh",
   "blend": "alpha",
   "state": {
-    "depth_test": "less_equal",
+    "depth_test": "greater_equal",
     "depth_write": false,
     "cull": false,
     "color_write": "rgba",
@@ -53,7 +57,7 @@ assets/<namespace>/shaders/include/<name>.glsl
 
 `color_write`는 `none`, `rgb`, `rgba` 지원. `block_layers`는 `block` 타입 전용이며 비어 있을 수 없음...
 
-Geometry 기본값은 `less_equal`, `depth_write=false`, `cull=false`, `rgba`. Block은 모든 레이어 선택...
+Geometry 기본값은 `greater_equal`, `depth_write=false`, `cull=false`, `rgba`. Block은 모든 레이어 선택...
 
 World-stage 기본값은 alpha 보존을 위한 `rgb`, fullscreen 기본값은 `rgba`...
 

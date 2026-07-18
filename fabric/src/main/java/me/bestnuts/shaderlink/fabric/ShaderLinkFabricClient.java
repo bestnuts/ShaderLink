@@ -11,6 +11,9 @@ import me.bestnuts.shaderlink.common.uniform.UniformRegistryImpl;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftUniformBufferManager;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftGeometryUniformBindings;
 import me.bestnuts.shaderlink.fabric.binding.ShaderLinkGeometryUniformBridge;
+import me.bestnuts.shaderlink.fabric.compat.ShaderPackStates;
+import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
+import me.bestnuts.shaderlink.fabric.compat.GeometryDepthSources;
 import me.bestnuts.shaderlink.fabric.render.FabricLevelRenderAdapter;
 import me.bestnuts.shaderlink.fabric.render.EntityPipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.BlockPipelineRenderer;
@@ -28,6 +31,10 @@ import me.bestnuts.shaderlink.fabric.render.ShaderLinkItemRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkParticleRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkGuiRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkTextRenderBridge;
+import me.bestnuts.shaderlink.fabric.render.RenderCompatibilityDiagnostics;
+import me.bestnuts.shaderlink.fabric.render.RenderPassExecutionPolicy;
+import me.bestnuts.shaderlink.fabric.render.PostCompositeGeometryRenderer;
+import me.bestnuts.shaderlink.fabric.render.BlockDepthPrepass;
 import me.bestnuts.shaderlink.fabric.resource.PipelineResources;
 import me.bestnuts.shaderlink.fabric.uniform.ShaderLinkDefaultUniforms;
 import net.fabricmc.api.ClientModInitializer;
@@ -36,6 +43,8 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public final class ShaderLinkFabricClient implements ClientModInitializer {
 
+    private final ShaderPackState shaderPackState = ShaderPackStates.detect();
+    private final RenderPassExecutionPolicy executionPolicy = new RenderPassExecutionPolicy(shaderPackState);
     private final PipelineRegistryImpl pipelineRegistry = new PipelineRegistryImpl();
     private final PreparedPipelineRegistry preparedPipelineRegistry = new PreparedPipelineRegistry();
     private final CompiledPipelineRegistry compiledPipelineRegistry = new CompiledPipelineRegistry();
@@ -45,18 +54,45 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final MinecraftGeometryUniformBindings geometryUniformBindings =
             new MinecraftGeometryUniformBindings(uniformBufferManager);
-    private final FullscreenPipelineExecutor pipelineExecutor = new FullscreenPipelineExecutor(uniformBufferManager);
+    private final BlockDepthPrepass blockDepthPrepass = new BlockDepthPrepass();
+    private final PostCompositeGeometryRenderer postCompositeGeometryRenderer =
+            new PostCompositeGeometryRenderer(
+                    uniformBufferManager,
+                    blockDepthPrepass,
+                    GeometryDepthSources.detect(shaderPackState)
+            );
+    private final FullscreenPipelineExecutor pipelineExecutor = new FullscreenPipelineExecutor(
+            uniformBufferManager,
+            shaderPackState
+    );
     private final RenderPassExecutorRegistry executorRegistry = RenderPassExecutorRegistry.withScreenSpacePasses(
-            pipelineExecutor
+            pipelineExecutor,
+            executionPolicy
     );
     private final PipelineFrameRenderer frameRenderer = new PipelineFrameRenderer(
             compiledPipelineRegistry,
-            executorRegistry
+            executorRegistry,
+            postCompositeGeometryRenderer
     );
-    private final EntityPipelineRenderer entityRenderer = new EntityPipelineRenderer(compiledPipelineRegistry);
-    private final BlockPipelineRenderer blockRenderer = new BlockPipelineRenderer(compiledPipelineRegistry);
-    private final ItemPipelineRenderer itemRenderer = new ItemPipelineRenderer(compiledPipelineRegistry);
-    private final ParticlePipelineRenderer particleRenderer = new ParticlePipelineRenderer(compiledPipelineRegistry);
+    private final EntityPipelineRenderer entityRenderer = new EntityPipelineRenderer(
+            compiledPipelineRegistry,
+            executionPolicy,
+            postCompositeGeometryRenderer
+    );
+    private final BlockPipelineRenderer blockRenderer = new BlockPipelineRenderer(
+            compiledPipelineRegistry,
+            executionPolicy,
+            blockDepthPrepass
+    );
+    private final ItemPipelineRenderer itemRenderer = new ItemPipelineRenderer(
+            compiledPipelineRegistry,
+            executionPolicy,
+            postCompositeGeometryRenderer
+    );
+    private final ParticlePipelineRenderer particleRenderer = new ParticlePipelineRenderer(
+            compiledPipelineRegistry,
+            executionPolicy
+    );
     private final GuiPipelineRenderer guiRenderer = new GuiPipelineRenderer(compiledPipelineRegistry);
     private final TextPipelineRenderer textRenderer = new TextPipelineRenderer(compiledPipelineRegistry);
     private final ShaderRuntime runtime = new ShaderRuntimeImpl(
@@ -127,6 +163,16 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
         }
 
         try {
+            postCompositeGeometryRenderer.close();
+        } catch (RuntimeException exception) {
+            if (failure == null) {
+                failure = exception;
+            } else {
+                failure.addSuppressed(exception);
+            }
+        }
+
+        try {
             uniformBufferManager.close();
         } catch (RuntimeException exception) {
             if (failure == null) {
@@ -142,6 +188,8 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     }
 
     private void refreshRenderers() {
+        pipelineExecutor.reset();
+        postCompositeGeometryRenderer.reset();
         frameRenderer.reset();
         entityRenderer.refresh();
         blockRenderer.refresh();
@@ -149,5 +197,6 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
         particleRenderer.refresh();
         guiRenderer.refresh();
         textRenderer.refresh();
+        RenderCompatibilityDiagnostics.instance().refresh(compiledPipelineRegistry.pipelines());
     }
 }

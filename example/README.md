@@ -10,6 +10,17 @@
 .\gradlew.bat :example:runClient
 ```
 
+Compatibility profiles:
+
+```powershell
+.\gradlew.bat "-Pshaderlink.compat=sodium" :example:runClient
+.\gradlew.bat "-Pshaderlink.compat=iris" :example:runClient
+```
+
+The Iris profile installs Iris and its required Sodium runtime. Shader packs are placed in `example/run/shaderpacks` and selected through the normal Iris configuration. Validation results are recorded in `docs/COMPATIBILITY.md`.
+
+With an active Iris shader pack, verify that the damage-responsive smoke fullscreen effect appears over the shader pack output. World geometry passes remain intentionally isolated.
+
 월드에 진입한 뒤 다음 항목을 확인한다.
 
 - 1인칭 화면은 중립 tint...

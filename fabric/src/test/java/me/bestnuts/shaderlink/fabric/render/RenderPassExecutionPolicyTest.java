@@ -1,0 +1,54 @@
+package me.bestnuts.shaderlink.fabric.render;
+
+import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RenderPassExecutionPolicyTest {
+
+    @Test
+    void allowsEveryPassWithoutAnActiveShaderPack() {
+        RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(() -> false);
+
+        for (RenderPassType type : RenderPassType.values()) {
+            assertTrue(policy.allows(type));
+            assertFalse(policy.replaysAfterComposite(type));
+        }
+        for (ItemDisplayContext context : ItemDisplayContext.values()) {
+            assertTrue(policy.allowsItem(context));
+            assertFalse(policy.replaysItemAfterComposite(context));
+        }
+    }
+
+    @Test
+    void routesEntityToReplayAndAllowsScreenSpacePassesWithAnActiveShaderPack() {
+        RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(() -> true);
+
+        assertTrue(policy.allows(RenderPassType.GUI));
+        assertTrue(policy.allows(RenderPassType.GUI_TEXTURED));
+        assertTrue(policy.allows(RenderPassType.TEXT));
+        assertTrue(policy.allows(RenderPassType.FULLSCREEN));
+        assertFalse(policy.allows(RenderPassType.TERRAIN));
+        assertFalse(policy.allows(RenderPassType.BLOCK));
+        assertFalse(policy.allows(RenderPassType.ENTITY));
+        assertTrue(policy.replaysAfterComposite(RenderPassType.ENTITY));
+        assertFalse(policy.replaysAfterComposite(RenderPassType.BLOCK));
+        assertFalse(policy.replaysAfterComposite(RenderPassType.ITEM));
+        assertFalse(policy.replaysAfterComposite(RenderPassType.PARTICLE));
+        assertFalse(policy.allows(RenderPassType.ITEM));
+        assertFalse(policy.allows(RenderPassType.PARTICLE));
+        assertTrue(policy.allowsItem(ItemDisplayContext.GUI));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GUI));
+        assertFalse(policy.allowsItem(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND));
+        assertFalse(policy.allowsItem(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
+        assertFalse(policy.allowsItem(ItemDisplayContext.GROUND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
+        assertFalse(policy.allowsItem(ItemDisplayContext.FIXED));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+    }
+}

@@ -7,11 +7,23 @@ base {
     archivesName.set("shaderlink")
 }
 
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven("https://api.modrinth.com/maven")
+        }
+        filter {
+            includeGroup("maven.modrinth")
+        }
+    }
+}
+
 dependencies {
     minecraft(libs.minecraft)
 
     implementation(libs.fabric.loader)
     implementation(libs.fabric.api)
+    compileOnly(libs.iris)
 
     implementation(project(":api"))
     implementation(project(":common"))

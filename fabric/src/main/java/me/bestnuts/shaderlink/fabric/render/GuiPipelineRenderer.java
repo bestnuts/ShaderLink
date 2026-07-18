@@ -91,6 +91,9 @@ public final class GuiPipelineRenderer {
                     element,
                     pipeline(scheduled.pass(), variant)
             ));
+            RenderCompatibilityDiagnostics.instance().executed(
+                    scheduled.pass().prepared().definition().type()
+            );
         }
     }
 

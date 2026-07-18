@@ -1,7 +1,6 @@
 package me.bestnuts.shaderlink.fabric.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
@@ -29,29 +28,22 @@ import java.util.Objects;
 abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollector {
 
     private final OrderedSubmitNodeCollector delegate;
-    private final List<ScheduledRenderPass> passes;
-    private final GeometryRenderTypeFactory renderTypes;
+    private final EntityModelSubmission submission;
 
     EntityModelSubmitInterceptor(
             OrderedSubmitNodeCollector delegate,
-            List<ScheduledRenderPass> passes,
-            GeometryRenderTypeFactory renderTypes
+            EntityModelSubmission submission
     ) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
-        this.passes = List.copyOf(Objects.requireNonNull(passes, "passes"));
-        this.renderTypes = Objects.requireNonNull(renderTypes, "renderTypes");
+        this.submission = Objects.requireNonNull(submission, "submission");
     }
 
     protected final OrderedSubmitNodeCollector delegate() {
         return delegate;
     }
 
-    protected final List<ScheduledRenderPass> passes() {
-        return passes;
-    }
-
-    protected final GeometryRenderTypeFactory renderTypes() {
-        return renderTypes;
+    protected final EntityModelSubmission submission() {
+        return submission;
     }
 
     @Override
@@ -80,24 +72,19 @@ abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollecto
                 crumblingOverlay
         );
 
-        for (ScheduledRenderPass scheduled : passes) {
-            CompiledRenderPass pass = scheduled.pass();
-            RenderType shaderLinkType = renderTypes.resolve(pass, renderType);
-            if (shaderLinkType != null) {
-                delegate.submitModel(
-                        model,
-                        state,
-                        poseStack,
-                        shaderLinkType,
-                        light,
-                        overlay,
-                        color,
-                        sprite,
-                        outlineColor,
-                        crumblingOverlay
-                );
-            }
-        }
+        submission.submit(
+                delegate,
+                model,
+                state,
+                poseStack,
+                renderType,
+                light,
+                overlay,
+                color,
+                sprite,
+                outlineColor,
+                crumblingOverlay
+        );
     }
 
     @Override

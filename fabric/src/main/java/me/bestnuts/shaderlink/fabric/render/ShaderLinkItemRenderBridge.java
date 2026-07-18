@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.world.item.ItemDisplayContext;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -25,6 +26,7 @@ public final class ShaderLinkItemRenderBridge {
     }
 
     public static void submit(
+            ItemDisplayContext displayContext,
             RenderType originalType,
             PoseStack.Pose pose,
             BakedQuad quad,
@@ -33,7 +35,7 @@ public final class ShaderLinkItemRenderBridge {
     ) {
         ItemPipelineRenderer current = renderer;
         if (current != null) {
-            current.submit(originalType, pose, quad, quadInstance, consumerFactory);
+            current.submit(displayContext, originalType, pose, quad, quadInstance, consumerFactory);
         }
     }
 

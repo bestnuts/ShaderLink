@@ -2,15 +2,12 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 
-import java.util.List;
-
 final class EntityOrderedSubmitNodeCollector extends EntityModelSubmitInterceptor {
 
     EntityOrderedSubmitNodeCollector(
             OrderedSubmitNodeCollector delegate,
-            List<ScheduledRenderPass> passes,
-            GeometryRenderTypeFactory renderTypes
+            EntityModelSubmission submission
     ) {
-        super(delegate, passes, renderTypes);
+        super(delegate, submission);
     }
 }

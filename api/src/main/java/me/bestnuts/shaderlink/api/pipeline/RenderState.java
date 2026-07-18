@@ -21,7 +21,7 @@ public record RenderState(
         RenderPassType passType = Objects.requireNonNull(type, "type");
         if (passType == RenderPassType.BLOCK) {
             return new RenderState(
-                    DepthTest.LESS_EQUAL,
+                    DepthTest.GREATER_EQUAL,
                     false,
                     false,
                     ColorWriteMask.RGBA,
@@ -29,7 +29,7 @@ public record RenderState(
             );
         }
         if (passType.executionKind() == RenderExecutionKind.GEOMETRY) {
-            return new RenderState(DepthTest.LESS_EQUAL, false, false, ColorWriteMask.RGBA, Set.of());
+            return new RenderState(DepthTest.GREATER_EQUAL, false, false, ColorWriteMask.RGBA, Set.of());
         }
         ColorWriteMask colorWrite = passType.executionKind() == RenderExecutionKind.WORLD_STAGE
                 ? ColorWriteMask.RGB

@@ -21,6 +21,28 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BlockPipelineRendererTest {
 
     @Test
+    void doesNotSubmitBlocksWhileAnExternalShaderPackIsActive() {
+        CompiledPipelineRegistry registry = new CompiledPipelineRegistry();
+        registry.replace(List.of(pipeline(
+                "shaderlink:block",
+                pass("block", RenderPassType.BLOCK, BlendMode.ALPHA, 0)
+        )));
+        RecordingDevice device = new RecordingDevice();
+        BlockPipelineRenderer renderer = new BlockPipelineRenderer(
+                registry,
+                device,
+                new RenderPassExecutionPolicy(() -> true)
+        );
+
+        renderer.refresh();
+        renderer.capture(sections());
+        renderer.renderOpaque();
+        renderer.renderTranslucent();
+
+        assertEquals(0, device.attempts);
+    }
+
+    @Test
     void rendersCapturedOpaqueChunkDrawsOncePerFrame() {
         CompiledPipelineRegistry registry = new CompiledPipelineRegistry();
         registry.replace(List.of(pipeline(

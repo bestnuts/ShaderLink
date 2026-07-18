@@ -1,0 +1,52 @@
+package me.bestnuts.shaderlink.fabric.render;
+
+import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
+import net.minecraft.world.item.ItemDisplayContext;
+
+import java.util.EnumSet;
+import java.util.Objects;
+import java.util.Set;
+
+public final class RenderPassExecutionPolicy {
+
+    public static final String ACTIVE_SHADER_PACK_REASON = "active shader pack blocks world custom passes";
+
+    private static final Set<RenderPassType> ACTIVE_SHADER_PACK_TYPES = EnumSet.of(
+            RenderPassType.FULLSCREEN,
+            RenderPassType.GUI,
+            RenderPassType.GUI_TEXTURED,
+            RenderPassType.TEXT
+    );
+    private static final RenderPassExecutionPolicy ALLOW_ALL = new RenderPassExecutionPolicy(() -> false);
+
+    private final ShaderPackState shaderPackState;
+
+    public RenderPassExecutionPolicy(ShaderPackState shaderPackState) {
+        this.shaderPackState = Objects.requireNonNull(shaderPackState, "shaderPackState");
+    }
+
+    public static RenderPassExecutionPolicy allowAll() {
+        return ALLOW_ALL;
+    }
+
+    public boolean allows(RenderPassType type) {
+        RenderPassType passType = Objects.requireNonNull(type, "type");
+        return !shaderPackState.active() || ACTIVE_SHADER_PACK_TYPES.contains(passType);
+    }
+
+    public boolean replaysAfterComposite(RenderPassType type) {
+        RenderPassType passType = Objects.requireNonNull(type, "type");
+        return shaderPackState.active() && passType == RenderPassType.ENTITY;
+    }
+
+    public boolean allowsItem(ItemDisplayContext context) {
+        ItemDisplayContext displayContext = Objects.requireNonNull(context, "context");
+        return !shaderPackState.active() || displayContext == ItemDisplayContext.GUI;
+    }
+
+    public boolean replaysItemAfterComposite(ItemDisplayContext context) {
+        ItemDisplayContext displayContext = Objects.requireNonNull(context, "context");
+        return shaderPackState.active() && displayContext != ItemDisplayContext.GUI;
+    }
+}

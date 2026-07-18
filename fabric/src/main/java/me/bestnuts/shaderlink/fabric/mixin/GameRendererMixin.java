@@ -21,6 +21,7 @@ abstract class GameRendererMixin {
             CallbackInfo callbackInfo
     ) {
         ShaderLinkGeometryUniformBridge.beginFrame();
+        ShaderLinkRenderBridge.beginFrame();
     }
 
     @Inject(
@@ -38,7 +39,9 @@ abstract class GameRendererMixin {
         Minecraft minecraft = Minecraft.getInstance();
         try {
             if (renderLevel && minecraft.level != null) {
-                ShaderLinkRenderBridge.render(((GameRenderer) (Object) this).mainRenderTarget());
+                com.mojang.blaze3d.pipeline.RenderTarget target =
+                        ((GameRenderer) (Object) this).mainRenderTarget();
+                ShaderLinkRenderBridge.render(target);
             }
         } finally {
             ShaderLinkBlockRenderBridge.endFrame();

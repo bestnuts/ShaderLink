@@ -1,5 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import org.jspecify.annotations.Nullable;
 
@@ -26,10 +28,24 @@ public final class ShaderLinkBlockRenderBridge {
         }
     }
 
+    public static void capture(ChunkSectionsToRender sections, GpuBufferSlice projection) {
+        BlockPipelineRenderer current = renderer;
+        if (current != null) {
+            current.capture(sections, projection);
+        }
+    }
+
     public static void renderOpaque() {
         BlockPipelineRenderer current = renderer;
         if (current != null) {
             current.renderOpaque();
+        }
+    }
+
+    public static void prepareDepth(RenderTarget target) {
+        BlockPipelineRenderer current = renderer;
+        if (current != null) {
+            current.prepareDepth(target);
         }
     }
 

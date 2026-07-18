@@ -7,6 +7,7 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipeline;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftUniformBufferManager;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
+import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 
 import java.util.Collection;
 import java.util.List;
@@ -23,6 +24,17 @@ public final class FullscreenPipelineExecutor implements AutoCloseable {
                 new IntermediateRenderTargetPool(),
                 new MinecraftPassBindingProvider(uniformBuffers),
                 new MinecraftFullscreenPassDevice()
+        );
+    }
+
+    public FullscreenPipelineExecutor(
+            MinecraftUniformBufferManager uniformBuffers,
+            ShaderPackState shaderPackState
+    ) {
+        this(
+                new IntermediateRenderTargetPool(),
+                new MinecraftPassBindingProvider(uniformBuffers),
+                new AdaptiveFullscreenPassDevice(shaderPackState)
         );
     }
 
@@ -51,13 +63,20 @@ public final class FullscreenPipelineExecutor implements AutoCloseable {
 
         for (int index = 0; index < passes.size(); index++) {
             ScheduledRenderPass scheduled = passes.get(index);
-            RenderTarget output = intermediates.output(index);
-            if (requiresInputCopy(scheduled)) {
-                device.copy(input, output);
+            RenderPassType type = scheduled.pass().prepared().definition().type();
+            try {
+                RenderTarget output = intermediates.output(index);
+                if (requiresInputCopy(scheduled)) {
+                    device.copy(input, output);
+                }
+                PassBindings bindings = bindingProvider.create(scheduled.pass(), input, destination);
+                device.draw(scheduled.pass(), output, bindings);
+                input = output;
+                RenderCompatibilityDiagnostics.instance().executed(type);
+            } catch (RuntimeException failure) {
+                RenderCompatibilityDiagnostics.instance().failed(type, failure);
+                throw failure;
             }
-            PassBindings bindings = bindingProvider.create(scheduled.pass(), input, destination);
-            device.draw(scheduled.pass(), output, bindings);
-            input = output;
         }
 
         device.copy(input, destination);
@@ -68,8 +87,29 @@ public final class FullscreenPipelineExecutor implements AutoCloseable {
                 || pass.pass().prepared().definition().type().executionKind() == RenderExecutionKind.WORLD_STAGE;
     }
 
+    public void reset() {
+        device.reset();
+    }
+
     @Override
     public void close() {
-        targetPool.close();
+        RuntimeException failure = null;
+        try {
+            targetPool.close();
+        } catch (RuntimeException exception) {
+            failure = exception;
+        }
+        try {
+            device.close();
+        } catch (RuntimeException exception) {
+            if (failure == null) {
+                failure = exception;
+            } else {
+                failure.addSuppressed(exception);
+            }
+        }
+        if (failure != null) {
+            throw failure;
+        }
     }
 }

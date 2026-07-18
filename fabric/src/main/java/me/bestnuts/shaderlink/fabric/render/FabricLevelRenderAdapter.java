@@ -15,6 +15,7 @@ public final class FabricLevelRenderAdapter {
                 context.gameRenderer().mainRenderTarget()
         ));
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(context -> {
+            ShaderLinkBlockRenderBridge.prepareDepth(context.gameRenderer().mainRenderTarget());
             ShaderLinkBlockRenderBridge.renderOpaque();
             render(
                     WorldRenderStage.AFTER_OPAQUE_TERRAIN,

@@ -27,6 +27,20 @@ public final class ShaderLinkRenderBridge {
         }
     }
 
+    public static void beginFrame() {
+        PipelineFrameRenderer current = renderer;
+        if (current != null) {
+            current.beginFrame();
+        }
+    }
+
+    public static void captureGeometryDepth(RenderTarget target) {
+        PipelineFrameRenderer current = renderer;
+        if (current != null) {
+            current.captureGeometryDepth(target);
+        }
+    }
+
     public static void renderTerrain(RenderTarget target) {
         renderTerrain(WorldRenderStage.AFTER_OPAQUE_TERRAIN, target);
     }

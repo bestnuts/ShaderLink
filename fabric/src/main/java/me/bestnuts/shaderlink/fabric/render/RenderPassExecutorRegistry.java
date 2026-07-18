@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.EnumSet;
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
@@ -21,12 +22,28 @@ public final class RenderPassExecutorRegistry {
     private final Set<RenderPassType> geometryTypes = EnumSet.noneOf(RenderPassType.class);
     private final Set<RenderPassType> uiTypes = EnumSet.noneOf(RenderPassType.class);
     private final RenderPassScheduler scheduler = new RenderPassScheduler();
+    private final RenderPassExecutionPolicy executionPolicy;
     private @Nullable RenderPassExecutor worldStageExecutor;
 
+    public RenderPassExecutorRegistry() {
+        this(RenderPassExecutionPolicy.allowAll());
+    }
+
+    public RenderPassExecutorRegistry(RenderPassExecutionPolicy executionPolicy) {
+        this.executionPolicy = Objects.requireNonNull(executionPolicy, "executionPolicy");
+    }
+
     public static RenderPassExecutorRegistry withScreenSpacePasses(FullscreenPipelineExecutor executor) {
+        return withScreenSpacePasses(executor, RenderPassExecutionPolicy.allowAll());
+    }
+
+    public static RenderPassExecutorRegistry withScreenSpacePasses(
+            FullscreenPipelineExecutor executor,
+            RenderPassExecutionPolicy executionPolicy
+    ) {
         FullscreenPipelineExecutor fullscreenExecutor = Objects.requireNonNull(executor, "executor");
         RenderPassExecutor screenSpaceExecutor = fullscreenExecutor::executeScheduled;
-        return new RenderPassExecutorRegistry()
+        return new RenderPassExecutorRegistry(executionPolicy)
                 .registerExecutor(RenderPassType.FULLSCREEN, screenSpaceExecutor)
                 .registerExecutor(RenderPassType.TERRAIN, screenSpaceExecutor)
                 .registerExecutor(RenderPassType.SKY, screenSpaceExecutor)
@@ -53,7 +70,7 @@ public final class RenderPassExecutorRegistry {
             throw new UnsupportedOperationException("No executor registered for render type " + passType);
         }
         executor.execute(
-                scheduler.schedule(pipelines, passType),
+                allowed(scheduler.schedule(pipelines, passType)),
                 Objects.requireNonNull(target, "target")
         );
     }
@@ -68,7 +85,7 @@ public final class RenderPassExecutorRegistry {
             throw new UnsupportedOperationException("No executor registered for world render stages");
         }
         executor.execute(
-                scheduler.schedule(pipelines, Objects.requireNonNull(worldStage, "worldStage")),
+                allowed(scheduler.schedule(pipelines, Objects.requireNonNull(worldStage, "worldStage"))),
                 Objects.requireNonNull(target, "target")
         );
     }
@@ -89,7 +106,7 @@ public final class RenderPassExecutorRegistry {
             throw new UnsupportedOperationException("No executor registered for render type " + passType);
         }
         executor.execute(
-                scheduler.schedule(pipelines, passType, stage),
+                allowed(scheduler.schedule(pipelines, passType, stage)),
                 Objects.requireNonNull(target, "target")
         );
     }
@@ -100,6 +117,22 @@ public final class RenderPassExecutorRegistry {
         supported.addAll(geometryTypes);
         supported.addAll(uiTypes);
         return Set.copyOf(supported);
+    }
+
+    private List<ScheduledRenderPass> allowed(List<ScheduledRenderPass> passes) {
+        return passes.stream()
+                .filter(pass -> {
+                    RenderPassType type = pass.pass().prepared().definition().type();
+                    if (executionPolicy.allows(type)) {
+                        return true;
+                    }
+                    RenderCompatibilityDiagnostics.instance().skipped(
+                            type,
+                            RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON
+                    );
+                    return false;
+                })
+                .toList();
     }
 
     RenderPassExecutorRegistry registerExecutor(RenderPassType type, RenderPassExecutor executor) {

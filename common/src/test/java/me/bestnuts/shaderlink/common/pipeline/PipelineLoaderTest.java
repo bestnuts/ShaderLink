@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,6 +72,16 @@ class PipelineLoaderTest {
         assertEquals(0, pass.priority());
         assertEquals(DepthTest.ALWAYS, pass.renderState().depthTest());
         assertEquals(ColorWriteMask.RGBA, pass.renderState().colorWrite());
+    }
+
+    @Test
+    void appliesReversedDepthDefaultToGeometry() {
+        ShaderPipelineDefinition pipeline = load(pass("item", "example:main.vsh", ""));
+
+        RenderPass pass = pipeline.passes().getFirst();
+
+        assertEquals(DepthTest.GREATER_EQUAL, pass.renderState().depthTest());
+        assertFalse(pass.renderState().depthWrite());
     }
 
     @Test

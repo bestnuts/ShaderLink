@@ -19,10 +19,19 @@ public final class ParticlePipelineRenderer {
     private final CompiledPipelineRegistry pipelines;
     private final RenderPassScheduler scheduler = new RenderPassScheduler();
     private final ParticleLayerFactory layers = new ParticleLayerFactory();
+    private final RenderPassExecutionPolicy executionPolicy;
     private volatile List<ScheduledRenderPass> passes = List.of();
 
     public ParticlePipelineRenderer(CompiledPipelineRegistry pipelines) {
+        this(pipelines, RenderPassExecutionPolicy.allowAll());
+    }
+
+    public ParticlePipelineRenderer(
+            CompiledPipelineRegistry pipelines,
+            RenderPassExecutionPolicy executionPolicy
+    ) {
         this.pipelines = Objects.requireNonNull(pipelines, "pipelines");
+        this.executionPolicy = Objects.requireNonNull(executionPolicy, "executionPolicy");
     }
 
     public void refresh() {
@@ -36,6 +45,13 @@ public final class ParticlePipelineRenderer {
             Map<SingleQuadParticle.Layer, StagedVertexBuffer.Draw> draws
     ) {
         if (passes.isEmpty()) {
+            return;
+        }
+        if (!executionPolicy.allows(RenderPassType.PARTICLE)) {
+            RenderCompatibilityDiagnostics.instance().skipped(
+                    RenderPassType.PARTICLE,
+                    RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON
+            );
             return;
         }
 
@@ -64,6 +80,7 @@ public final class ParticlePipelineRenderer {
                             )
                     );
                     particles.buildLayer(original, staged.getVertexBuilder(draw));
+                    RenderCompatibilityDiagnostics.instance().executed(RenderPassType.PARTICLE);
                 }
             }
         }

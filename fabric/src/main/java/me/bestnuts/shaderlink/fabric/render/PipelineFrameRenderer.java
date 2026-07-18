@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 
 public final class PipelineFrameRenderer {
 
@@ -18,10 +19,19 @@ public final class PipelineFrameRenderer {
 
     private final PipelineStageRenderer fullscreen;
     private final Map<WorldRenderStage, PipelineStageRenderer> worldStages;
+    private final @Nullable PostCompositeGeometryRenderer geometry;
 
     public PipelineFrameRenderer(
             CompiledPipelineRegistry registry,
             RenderPassExecutorRegistry executors
+    ) {
+        this(registry, executors, null);
+    }
+
+    public PipelineFrameRenderer(
+            CompiledPipelineRegistry registry,
+            RenderPassExecutorRegistry executors,
+            @Nullable PostCompositeGeometryRenderer geometry
     ) {
         CompiledPipelineRegistry pipelines = Objects.requireNonNull(registry, "registry");
         RenderPassExecutorRegistry passExecutors = Objects.requireNonNull(executors, "executors");
@@ -31,6 +41,7 @@ public final class PipelineFrameRenderer {
             stages.put(worldStage, stage(pipelines, passExecutors, worldStage));
         }
         this.worldStages = Map.copyOf(stages);
+        this.geometry = geometry;
     }
 
     private PipelineFrameRenderer(
@@ -39,6 +50,7 @@ public final class PipelineFrameRenderer {
     ) {
         this.fullscreen = Objects.requireNonNull(fullscreen, "fullscreen");
         this.worldStages = Map.copyOf(Objects.requireNonNull(worldStages, "worldStages"));
+        this.geometry = null;
     }
 
     private static PipelineStageRenderer stage(
@@ -86,7 +98,22 @@ public final class PipelineFrameRenderer {
 
     public void render(RenderTarget target) {
         renderWorldStage(WorldRenderStage.WORLD_END, target);
+        if (geometry != null) {
+            geometry.render(target);
+        }
         fullscreen.render(target);
+    }
+
+    public void beginFrame() {
+        if (geometry != null) {
+            geometry.beginFrame();
+        }
+    }
+
+    public void captureGeometryDepth(RenderTarget target) {
+        if (geometry != null) {
+            geometry.captureDepth(Objects.requireNonNull(target, "target"));
+        }
     }
 
     public void renderTerrain(RenderTarget target) {

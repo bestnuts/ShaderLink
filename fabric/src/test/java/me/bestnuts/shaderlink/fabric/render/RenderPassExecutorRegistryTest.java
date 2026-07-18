@@ -20,6 +20,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class RenderPassExecutorRegistryTest {
 
     @Test
+    void filtersWorldPassesWhileAnExternalShaderPackIsActive() {
+        List<String> executed = new ArrayList<>();
+        RenderPassExecutorRegistry registry = new RenderPassExecutorRegistry(
+                new RenderPassExecutionPolicy(() -> true)
+        ).registerExecutor(
+                RenderPassType.TERRAIN,
+                (passes, target) -> passes.forEach(pass -> executed.add(
+                        pass.pass().prepared().definition().name()
+                ))
+        );
+        CompiledPipeline pipeline = pipeline(
+                "shaderlink:blocked",
+                pass("terrain", RenderPassType.TERRAIN, BlendMode.OPAQUE, 0)
+        );
+
+        registry.execute(RenderPassType.TERRAIN, List.of(pipeline), target("main", 320, 180));
+
+        assertEquals(List.of(), executed);
+    }
+
+    @Test
     void dispatchesOnlyMatchingPassesInStableOrder() {
         List<String> executed = new ArrayList<>();
         RenderPassExecutorRegistry registry = new RenderPassExecutorRegistry().registerExecutor(

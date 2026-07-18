@@ -56,6 +56,12 @@ public final class TextPipelineRenderer {
                         lightCoords,
                         false
                 );
+                RenderCompatibilityDiagnostics.instance().executed(RenderPassType.TEXT);
+            } else {
+                RenderCompatibilityDiagnostics.instance().skipped(
+                        RenderPassType.TEXT,
+                        "original render type does not provide required bindings"
+                );
             }
         }
     }

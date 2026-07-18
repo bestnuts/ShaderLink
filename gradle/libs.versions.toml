@@ -8,6 +8,8 @@ junit = "5.13.4"
 junit_platform = "1.13.4"
 jspecify = "1.0.0"
 gson = "2.14.0"
+sodium = "mc26.2-0.9.1-fabric"
+iris = "1.11.2+26.2-fabric"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
@@ -17,6 +19,8 @@ junit_jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jun
 junit_platform_launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit_platform" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+sodium = { module = "maven.modrinth:sodium", version.ref = "sodium" }
+iris = { module = "maven.modrinth:iris", version.ref = "iris" }
 
 [plugins]
 loom = { id = "net.fabricmc.fabric-loom", version.ref = "loom" }

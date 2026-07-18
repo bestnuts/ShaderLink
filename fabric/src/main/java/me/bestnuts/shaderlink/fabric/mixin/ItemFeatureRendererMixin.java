@@ -26,11 +26,13 @@ abstract class ItemFeatureRendererMixin {
             VertexConsumer original,
             PoseStack.Pose pose,
             BakedQuad quad,
-            QuadInstance quadInstance
+            QuadInstance quadInstance,
+            ItemFeatureRenderer.Submit submit
     ) {
         original.putBakedQuad(pose, quad, quadInstance);
         RenderTypeFeatureRendererInvoker invoker = (RenderTypeFeatureRendererInvoker) this;
         ShaderLinkItemRenderBridge.submit(
+                submit.displayContext(),
                 quad.materialInfo().itemRenderType(),
                 pose,
                 quad,
