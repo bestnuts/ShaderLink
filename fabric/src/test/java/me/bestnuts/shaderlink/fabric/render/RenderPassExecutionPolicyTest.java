@@ -51,4 +51,15 @@ class RenderPassExecutionPolicyTest {
         assertFalse(policy.allowsItem(ItemDisplayContext.FIXED));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
     }
+
+    @Test
+    void batchesWorldItemsWithAnOptimizedRendererAndNoShaderPack() {
+        RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(() -> false, true);
+
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GUI));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+    }
 }

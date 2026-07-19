@@ -44,7 +44,11 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ShaderLinkFabricClient implements ClientModInitializer {
 
     private final ShaderPackState shaderPackState = ShaderPackStates.detect();
-    private final RenderPassExecutionPolicy executionPolicy = new RenderPassExecutionPolicy(shaderPackState);
+    private final RenderPassExecutionPolicy executionPolicy = new RenderPassExecutionPolicy(
+            shaderPackState,
+            FabricLoader.getInstance().isModLoaded("sodium")
+                    || FabricLoader.getInstance().isModLoaded("iris")
+    );
     private final PipelineRegistryImpl pipelineRegistry = new PipelineRegistryImpl();
     private final PreparedPipelineRegistry preparedPipelineRegistry = new PreparedPipelineRegistry();
     private final CompiledPipelineRegistry compiledPipelineRegistry = new CompiledPipelineRegistry();

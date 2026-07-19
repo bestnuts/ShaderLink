@@ -18,12 +18,18 @@ public final class RenderPassExecutionPolicy {
             RenderPassType.GUI_TEXTURED,
             RenderPassType.TEXT
     );
-    private static final RenderPassExecutionPolicy ALLOW_ALL = new RenderPassExecutionPolicy(() -> false);
+    private static final RenderPassExecutionPolicy ALLOW_ALL = new RenderPassExecutionPolicy(() -> false, false);
 
     private final ShaderPackState shaderPackState;
+    private final boolean batchWorldItems;
 
     public RenderPassExecutionPolicy(ShaderPackState shaderPackState) {
+        this(shaderPackState, false);
+    }
+
+    public RenderPassExecutionPolicy(ShaderPackState shaderPackState, boolean batchWorldItems) {
         this.shaderPackState = Objects.requireNonNull(shaderPackState, "shaderPackState");
+        this.batchWorldItems = batchWorldItems;
     }
 
     public static RenderPassExecutionPolicy allowAll() {
@@ -47,6 +53,6 @@ public final class RenderPassExecutionPolicy {
 
     public boolean replaysItemAfterComposite(ItemDisplayContext context) {
         ItemDisplayContext displayContext = Objects.requireNonNull(context, "context");
-        return shaderPackState.active() && displayContext != ItemDisplayContext.GUI;
+        return (shaderPackState.active() || batchWorldItems) && displayContext != ItemDisplayContext.GUI;
     }
 }

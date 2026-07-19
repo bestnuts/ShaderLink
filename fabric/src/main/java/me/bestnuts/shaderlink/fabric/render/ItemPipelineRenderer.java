@@ -71,6 +71,7 @@ public final class ItemPipelineRenderer {
         ItemDisplayContext context = Objects.requireNonNull(displayContext, "displayContext");
         if (!passes.isEmpty() && executionPolicy.replaysItemAfterComposite(context)) {
             requirePostCompositeReplay().capture(
+                    context,
                     Objects.requireNonNull(originalType, "originalType"),
                     Objects.requireNonNull(pose, "pose"),
                     Objects.requireNonNull(quad, "quad"),

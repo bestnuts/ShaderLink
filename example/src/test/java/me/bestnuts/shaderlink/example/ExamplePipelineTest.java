@@ -79,7 +79,7 @@ class ExamplePipelineTest {
     @Test
     void resolvesAtlasUtilitiesWithoutCreatingExtraSamplerBindings() throws IOException {
         ShaderResource resource = ShaderResource.parse(
-                "shaderlink_example:shaders/examples/entity_marker.fsh"
+                "shaderlink_example:shaders/examples/block_marker.fsh"
         );
         String source = new MojangShaderImportReader(this::readShader).read(resource);
         ShaderSource shader = new ShaderSource(resource, ShaderStage.FRAGMENT, source);
@@ -102,11 +102,12 @@ class ExamplePipelineTest {
 
         assertEquals(RenderPassType.ENTITY, prepared.passes().getFirst().definition().type());
         assertEquals(
-                List.of("Sampler0"),
+                List.of("Sampler2", "Sampler0"),
                 prepared.passes().getFirst().program().bindings().samplerNames()
         );
         assertEquals(
                 List.of(
+                        "Lighting",
                         "DynamicTransforms",
                         "Projection",
                         "ShaderLinkWorld",

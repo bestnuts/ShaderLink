@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.world.item.ItemDisplayContext;
 
 import java.util.List;
 import java.util.Objects;
@@ -12,7 +13,6 @@ import java.util.Objects;
 final class ItemPostCompositeReplay {
 
     private final PostCompositeGeometryRenderer renderer;
-    private final ItemQuadMeshCapture capture = new ItemQuadMeshCapture();
     private volatile List<CompiledRenderPass> passes = List.of();
 
     ItemPostCompositeReplay(PostCompositeGeometryRenderer renderer) {
@@ -26,6 +26,7 @@ final class ItemPostCompositeReplay {
     }
 
     void capture(
+            ItemDisplayContext displayContext,
             RenderType sourceType,
             PoseStack.Pose pose,
             BakedQuad quad,
@@ -35,13 +36,14 @@ final class ItemPostCompositeReplay {
             return;
         }
         try {
-            renderer.add(capture.capture(
+            renderer.addItemQuad(
+                    displayContext,
+                    sourceType,
                     pose,
                     quad,
                     quadInstance,
-                    sourceType,
                     passes
-            ));
+            );
         } catch (RuntimeException exception) {
             renderer.disable("item", exception);
         }

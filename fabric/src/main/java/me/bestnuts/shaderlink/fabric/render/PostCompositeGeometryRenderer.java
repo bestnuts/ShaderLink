@@ -8,8 +8,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.world.item.ItemDisplayContext;
 
 public final class PostCompositeGeometryRenderer implements AutoCloseable {
 
@@ -20,6 +27,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     private final @Nullable BlockDepthPrepass blockDepthPrepass;
     private final GeometryDepthSource depthSource;
     private final List<GeometryReplayMesh> meshes = new ArrayList<>();
+    private final Map<ItemBatchKey, ItemGeometryBatch> itemBatches = new LinkedHashMap<>();
     private boolean failed;
     private boolean closed;
 
@@ -61,9 +69,27 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         meshes.add(mesh);
     }
 
+    void addItemQuad(
+            ItemDisplayContext displayContext,
+            RenderType sourceType,
+            PoseStack.Pose pose,
+            BakedQuad quad,
+            QuadInstance quadInstance,
+            List<CompiledRenderPass> passes
+    ) {
+        requireOpen();
+        if (failed) {
+            return;
+        }
+        ItemBatchKey key = new ItemBatchKey(displayContext, sourceType);
+        itemBatches.computeIfAbsent(key, ignored -> new ItemGeometryBatch(sourceType, passes))
+                .add(pose, quad, quadInstance);
+    }
+
     public void beginFrame() {
         requireOpen();
         clearMeshes();
+        clearItemBatches();
         bindings.beginFrame();
         depthSource.beginFrame();
     }
@@ -80,6 +106,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             return;
         }
         try {
+            flushItemBatches();
             GeometryDepthAttachment depth = resolveDepth(target);
             for (GeometryReplayMesh mesh : meshes) {
                 for (CompiledRenderPass pass : mesh.passes()) {
@@ -96,6 +123,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             disable("geometry", exception);
         } finally {
             clearMeshes();
+            clearItemBatches();
         }
     }
 
@@ -127,6 +155,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     public void reset() {
         requireOpen();
         clearMeshes();
+        clearItemBatches();
         bindings.beginFrame();
         failed = false;
         if (blockDepthPrepass != null) {
@@ -154,6 +183,46 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         }
     }
 
+    private void flushItemBatches() {
+        List<ItemGeometryBatch> batches = List.copyOf(itemBatches.values());
+        itemBatches.clear();
+        for (ItemGeometryBatch batch : batches) {
+            try {
+                add(batch.build());
+            } catch (RuntimeException exception) {
+                batch.close();
+                throw exception;
+            }
+        }
+    }
+
+    private void clearItemBatches() {
+        RuntimeException failure = null;
+        for (ItemGeometryBatch batch : itemBatches.values()) {
+            try {
+                batch.close();
+            } catch (RuntimeException exception) {
+                if (failure == null) {
+                    failure = exception;
+                } else {
+                    failure.addSuppressed(exception);
+                }
+            }
+        }
+        itemBatches.clear();
+        if (failure != null) {
+            throw failure;
+        }
+    }
+
+    private record ItemBatchKey(ItemDisplayContext displayContext, RenderType renderType) {
+
+        private ItemBatchKey {
+            Objects.requireNonNull(displayContext, "displayContext");
+            Objects.requireNonNull(renderType, "renderType");
+        }
+    }
+
     private void requireOpen() {
         if (closed) {
             throw new IllegalStateException("post-composite geometry renderer is closed");
@@ -169,6 +238,15 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
                 clearMeshes();
             } catch (RuntimeException exception) {
                 failure = exception;
+            }
+            try {
+                clearItemBatches();
+            } catch (RuntimeException exception) {
+                if (failure == null) {
+                    failure = exception;
+                } else {
+                    failure.addSuppressed(exception);
+                }
             }
             try {
                 device.close();
