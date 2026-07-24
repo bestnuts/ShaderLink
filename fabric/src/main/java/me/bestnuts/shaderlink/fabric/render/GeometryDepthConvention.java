@@ -5,8 +5,16 @@ import me.bestnuts.shaderlink.api.pipeline.DepthTest;
 import java.util.Objects;
 
 public enum GeometryDepthConvention {
-    REVERSED,
-    STANDARD;
+    REVERSED(0.0, 1.0),
+    STANDARD(1.0, 0.0);
+
+    private final double rangeNear;
+    private final double rangeFar;
+
+    GeometryDepthConvention(double rangeNear, double rangeFar) {
+        this.rangeNear = rangeNear;
+        this.rangeFar = rangeFar;
+    }
 
     DepthTest adapt(DepthTest depthTest) {
         DepthTest test = Objects.requireNonNull(depthTest, "depthTest");
@@ -22,8 +30,12 @@ public enum GeometryDepthConvention {
         };
     }
 
-    double farDepthRange() {
-        return this == STANDARD ? 0.9999 : 1.0;
+    double rangeNear() {
+        return rangeNear;
+    }
+
+    double rangeFar() {
+        return rangeFar;
     }
 
 }

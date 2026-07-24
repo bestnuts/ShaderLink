@@ -35,15 +35,14 @@ class BlockPipelineRendererTest {
         );
 
         renderer.refresh();
-        renderer.capture(sections());
-        renderer.renderOpaque();
-        renderer.renderTranslucent();
+        renderer.renderGroup(sections(), ChunkSectionLayerGroup.OPAQUE, null);
+        renderer.renderGroup(sections(), ChunkSectionLayerGroup.TRANSLUCENT, null);
 
         assertEquals(0, device.attempts);
     }
 
     @Test
-    void rendersCapturedOpaqueChunkDrawsOncePerFrame() {
+    void rendersEachVanillaChunkLayerGroupImmediately() {
         CompiledPipelineRegistry registry = new CompiledPipelineRegistry();
         registry.replace(List.of(pipeline(
                 "shaderlink:block",
@@ -54,13 +53,8 @@ class BlockPipelineRendererTest {
         ChunkSectionsToRender sections = sections();
 
         renderer.refresh();
-        renderer.renderOpaque();
-        renderer.capture(sections);
-        renderer.renderOpaque();
-        renderer.renderTranslucent();
-        renderer.endFrame();
-        renderer.renderOpaque();
-        renderer.renderTranslucent();
+        renderer.renderGroup(sections, ChunkSectionLayerGroup.OPAQUE, null);
+        renderer.renderGroup(sections, ChunkSectionLayerGroup.TRANSLUCENT, null);
 
         assertEquals(
                 List.of("block:OPAQUE:true", "block:TRANSLUCENT:true"),
@@ -80,13 +74,11 @@ class BlockPipelineRendererTest {
         BlockPipelineRenderer renderer = new BlockPipelineRenderer(registry, device);
 
         renderer.refresh();
-        renderer.capture(sections());
-        renderer.renderOpaque();
-        renderer.renderOpaque();
+        renderer.renderGroup(sections(), ChunkSectionLayerGroup.OPAQUE, null);
+        renderer.renderGroup(sections(), ChunkSectionLayerGroup.OPAQUE, null);
         device.fail = false;
         renderer.refresh();
-        renderer.capture(sections());
-        renderer.renderOpaque();
+        renderer.renderGroup(sections(), ChunkSectionLayerGroup.OPAQUE, null);
 
         assertEquals(2, device.attempts);
     }
@@ -110,7 +102,8 @@ class BlockPipelineRendererTest {
         public void draw(
                 CompiledRenderPass pass,
                 ChunkSectionsToRender sections,
-                ChunkSectionLayerGroup layerGroup
+                ChunkSectionLayerGroup layerGroup,
+                com.mojang.blaze3d.systems.RenderPass commands
         ) {
             attempts++;
             if (fail) {

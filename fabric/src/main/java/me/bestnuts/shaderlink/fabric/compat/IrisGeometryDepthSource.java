@@ -7,6 +7,7 @@ import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthAttachment;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthConvention;
+import me.bestnuts.shaderlink.fabric.render.GeometryDepthFallback;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthSource;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -97,6 +98,13 @@ final class IrisGeometryDepthSource implements GeometryDepthSource {
                 capturedHeight,
                 GeometryDepthConvention.STANDARD
         );
+    }
+
+    @Override
+    public GeometryDepthFallback fallback() {
+        return shaderPackState.active()
+                ? GeometryDepthFallback.PREPASS
+                : GeometryDepthFallback.OUTPUT;
     }
 
     private IrisDepthSource currentDepthSource() throws ReflectiveOperationException {

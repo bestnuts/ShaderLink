@@ -128,17 +128,21 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     }
 
     private GeometryDepthAttachment resolveDepth(RenderTarget target) {
-        GeometryDepthAttachment resolved = depthSource.resolve(target);
-        if (resolved != null) {
-            return resolved;
-        }
+        GeometryDepthAttachment captured = depthSource.resolve(target);
+        GeometryDepthAttachment output = GeometryDepthAttachment.from(target);
+        GeometryDepthAttachment prepass = null;
         if (blockDepthPrepass != null) {
             RenderTarget prepared = blockDepthPrepass.preparedTarget(target);
             if (prepared != null) {
-                return GeometryDepthAttachment.from(prepared);
+                prepass = GeometryDepthAttachment.from(prepared);
             }
         }
-        return GeometryDepthAttachment.from(target);
+        return GeometryDepthSelection.resolve(
+                captured,
+                output,
+                prepass,
+                depthSource.fallback()
+        );
     }
 
     void disable(String label, RuntimeException exception) {

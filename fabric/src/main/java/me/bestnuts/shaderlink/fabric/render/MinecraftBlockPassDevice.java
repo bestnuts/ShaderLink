@@ -4,7 +4,6 @@ import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -19,8 +18,6 @@ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 final class MinecraftBlockPassDevice implements BlockPassDevice {
 
@@ -28,32 +25,25 @@ final class MinecraftBlockPassDevice implements BlockPassDevice {
     public void draw(
             CompiledRenderPass pass,
             ChunkSectionsToRender sections,
-            ChunkSectionLayerGroup layerGroup
+            ChunkSectionLayerGroup layerGroup,
+            RenderPass commands
     ) {
         RenderSystem.assertOnRenderThread();
         CompiledRenderPass renderPass = Objects.requireNonNull(pass, "pass");
         ChunkSectionsToRender chunkSections = Objects.requireNonNull(sections, "sections");
         ChunkSectionLayerGroup group = Objects.requireNonNull(layerGroup, "layerGroup");
+        RenderPass commandPass = Objects.requireNonNull(commands, "commands");
         MinecraftCompiledProgram program = program(renderPass);
-        RenderTarget target = group.outputTarget();
         RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         GpuBuffer indexBuffer = chunkSections.maxIndicesRequired() == 0
                 ? null
                 : sequential.getBuffer(chunkSections.maxIndicesRequired());
         IndexType indexType = chunkSections.maxIndicesRequired() == 0 ? null : sequential.type();
 
-        try (RenderPass commands = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "ShaderLink block " + renderPass.prepared().definition().name(),
-                Objects.requireNonNull(target.getColorTextureView(), "block color target"),
-                Optional.empty(),
-                Objects.requireNonNull(target.getDepthTextureView(), "block depth target"),
-                OptionalDouble.empty()
-        )) {
-            RenderSystem.bindDefaultUniforms(commands);
-            commands.setPipeline(program.pipeline());
-            bindTextures(commands, renderPass, chunkSections);
-            drawLayers(commands, renderPass, chunkSections, group, indexBuffer, indexType);
-        }
+        RenderSystem.bindDefaultUniforms(commandPass);
+        commandPass.setPipeline(program.pipeline());
+        bindTextures(commandPass, renderPass, chunkSections);
+        drawLayers(commandPass, renderPass, chunkSections, group, indexBuffer, indexType);
     }
 
     private void bindTextures(

@@ -2,6 +2,7 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.systems.RenderPass;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipelineRegistry;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -86,22 +87,19 @@ public final class BlockPipelineRenderer {
         }
     }
 
-    public void renderOpaque() {
-        render(ChunkSectionLayerGroup.OPAQUE);
-    }
-
     public void prepareDepth(RenderTarget target) {
         if (depthPrepass != null) {
             depthPrepass.prepare(Objects.requireNonNull(target, "target"));
         }
     }
 
-    public void renderTranslucent() {
-        render(ChunkSectionLayerGroup.TRANSLUCENT);
-    }
-
-    private void render(ChunkSectionLayerGroup layerGroup) {
-        ChunkSectionsToRender current = sections;
+    public void renderGroup(
+            ChunkSectionsToRender chunkSections,
+            ChunkSectionLayerGroup layerGroup,
+            RenderPass commands
+    ) {
+        ChunkSectionsToRender current = Objects.requireNonNull(chunkSections, "chunkSections");
+        ChunkSectionLayerGroup group = Objects.requireNonNull(layerGroup, "layerGroup");
         if (!enabled) {
             return;
         }
@@ -114,23 +112,13 @@ public final class BlockPipelineRenderer {
             }
             return;
         }
-        if (current == null) {
-            if (!passes.isEmpty()) {
-                RenderCompatibilityDiagnostics.instance().skipped(
-                        RenderPassType.BLOCK,
-                        "chunk section capture is unavailable"
-                );
-            }
-            return;
-        }
-
         try {
             for (ScheduledRenderPass pass : passes) {
                 if (BlockLayerSelection.intersects(
                         pass.pass().prepared().definition().renderState(),
-                        layerGroup
+                        group
                 )) {
-                    device.draw(pass.pass(), current, layerGroup);
+                    device.draw(pass.pass(), current, group, commands);
                     RenderCompatibilityDiagnostics.instance().executed(RenderPassType.BLOCK);
                 }
             }

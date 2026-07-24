@@ -16,14 +16,12 @@ public final class FabricLevelRenderAdapter {
         ));
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(context -> {
             ShaderLinkBlockRenderBridge.prepareDepth(context.gameRenderer().mainRenderTarget());
-            ShaderLinkBlockRenderBridge.renderOpaque();
             render(
                     WorldRenderStage.AFTER_OPAQUE_TERRAIN,
                     context.gameRenderer().mainRenderTarget()
             );
         });
         LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(context -> {
-            ShaderLinkBlockRenderBridge.renderTranslucent();
             render(
                     WorldRenderStage.AFTER_TRANSLUCENT_TERRAIN,
                     context.gameRenderer().mainRenderTarget()

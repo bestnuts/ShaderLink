@@ -13,6 +13,10 @@ public interface GeometryDepthSource extends AutoCloseable {
 
     @Nullable GeometryDepthAttachment resolve(RenderTarget output);
 
+    default GeometryDepthFallback fallback() {
+        return GeometryDepthFallback.OUTPUT;
+    }
+
     @Override
     default void close() {
     }

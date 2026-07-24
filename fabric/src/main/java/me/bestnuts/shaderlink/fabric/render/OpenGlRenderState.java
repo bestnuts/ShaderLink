@@ -32,7 +32,7 @@ final class OpenGlRenderState {
         GeometryDepthConvention convention = Objects.requireNonNull(depthConvention, "depthConvention");
         DepthTest depthTest = convention.adapt(state.depthTest());
         GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glDepthRange(0.0, convention.farDepthRange());
+        GL11.glDepthRange(convention.rangeNear(), convention.rangeFar());
         GL11.glDepthFunc(depthFunction(depthTest));
         GL11.glDepthMask(state.depthWrite());
         configureDepthBias(depthTest);
