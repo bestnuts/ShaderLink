@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "shaderlink",
+  "version": "${version}",
+  "name": "ShaderLink",
+  "description": "A renderer-independent shader runtime for Minecraft resource packs.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["me.bestnuts.shaderlink.fabric.v26_1.ShaderLinkFabricClient26"]
+  },
+  "mixins": ["shaderlink.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25"
+  }
+}

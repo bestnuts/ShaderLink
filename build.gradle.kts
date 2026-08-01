@@ -1,5 +1,4 @@
 plugins {
-    alias(libs.plugins.loom) apply false
     base
 }
 
@@ -12,7 +11,7 @@ allprojects {
 
 subprojects {
     tasks.withType<JavaCompile>().configureEach {
-        options.release.set(25)
+        options.release.set(if (project.name.startsWith("fabric-26") || project.name == "example") 25 else 21)
     }
 
     plugins.withId("java") {
@@ -23,6 +22,12 @@ subprojects {
     }
 }
 
+tasks.register("buildSupportedVersions") {
+    group = "build"
+    description = "Builds every supported Minecraft version"
+    dependsOn(":fabric-1.21.11:build", ":fabric-26.1:buildAllPatches", ":fabric-26.2:build")
+}
+
 tasks.named("build") {
-    dependsOn(":api:build", ":common:build", ":fabric:build")
+    dependsOn(":api:build", ":common:build", ":fabric-26.2:build")
 }

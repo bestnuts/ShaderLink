@@ -8,9 +8,13 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
 final class MinecraftClientUniformStateSource {
 
     private static final int DAY_TICKS = 24_000;
+    private static final Method CLOCK_TIME = clockTimeMethod();
 
     WorldUniformState world() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -21,7 +25,7 @@ final class MinecraftClientUniformStateSource {
 
         DeltaTracker deltaTracker = minecraft.getDeltaTracker();
         float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
-        long clockTime = level.getOverworldClockTime();
+        long clockTime = clockTime(level);
         int dayTimeTicks = (int) Math.floorMod(clockTime, DAY_TICKS);
         long day = Math.floorDiv(clockTime, DAY_TICKS);
 
@@ -81,5 +85,23 @@ final class MinecraftClientUniformStateSource {
             return Integer.MAX_VALUE;
         }
         return (int) value;
+    }
+
+    private static Method clockTimeMethod() {
+        for (String name : new String[]{"getOverworldClockTime", "getDayTime"}) {
+            try {
+                return ClientLevel.class.getMethod(name);
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        throw new IllegalStateException("Minecraft world clock is unavailable");
+    }
+
+    private static long clockTime(ClientLevel level) {
+        try {
+            return ((Number) CLOCK_TIME.invoke(level)).longValue();
+        } catch (IllegalAccessException | InvocationTargetException exception) {
+            throw new IllegalStateException("Unable to read Minecraft world clock", exception);
+        }
     }
 }

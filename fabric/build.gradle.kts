@@ -1,11 +1,14 @@
 plugins {
-    alias(libs.plugins.loom)
+    id("net.fabricmc.fabric-loom")
     `maven-publish`
 }
 
-base {
-    archivesName.set("shaderlink")
-}
+val minecraftVersion = "26.2"
+val fabricApiVersion = "0.156.0+26.2"
+val requiredJavaVersion = 25
+
+version = "${rootProject.version}+mc$minecraftVersion"
+base { archivesName.set("shaderlink") }
 
 repositories {
     exclusiveContent {
@@ -19,11 +22,10 @@ repositories {
 }
 
 dependencies {
-    minecraft(libs.minecraft)
+    minecraft("com.mojang:minecraft:$minecraftVersion")
 
     implementation(libs.fabric.loader)
-    implementation(libs.fabric.api)
-    compileOnly(libs.iris)
+    implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 
     implementation(project(":api"))
     implementation(project(":common"))
@@ -37,9 +39,15 @@ dependencies {
 tasks.processResources {
     val currentVersion = project.version.toString()
     inputs.property("version", currentVersion)
+    inputs.property("minecraft_version", minecraftVersion)
+    inputs.property("java_version", requiredJavaVersion)
 
     filesMatching("fabric.mod.json") {
-        expand("version" to currentVersion)
+        expand(
+            "version" to currentVersion,
+            "minecraft_version" to minecraftVersion,
+            "java_version" to requiredJavaVersion
+        )
     }
 }
 
