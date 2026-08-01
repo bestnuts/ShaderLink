@@ -79,7 +79,7 @@ class ExamplePipelineTest {
     @Test
     void resolvesAtlasUtilitiesWithoutCreatingExtraSamplerBindings() throws IOException {
         ShaderResource resource = ShaderResource.parse(
-                "shaderlink_example:shaders/examples/block_marker.fsh"
+                "shaderlink_example:shaderlink/shaders/examples/block_marker.fsh"
         );
         String source = new MojangShaderImportReader(this::readShader).read(resource);
         ShaderSource shader = new ShaderSource(resource, ShaderStage.FRAGMENT, source);

@@ -4,8 +4,8 @@
       "name": "terrain_stage",
       "type": "terrain",
       "stage": "after_opaque_terrain",
-      "vertex": "shaderlink_example:shaders/core/fullscreen.vsh",
-      "fragment": "shaderlink_example:shaders/core/terrain.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/fullscreen.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/core/terrain.fsh",
       "blend": "opaque",
       "priority": 0
     }

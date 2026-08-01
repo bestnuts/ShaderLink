@@ -3,8 +3,8 @@
     {
       "name": "smoke",
       "type": "fullscreen",
-      "vertex": "shaderlink_example:shaders/core/fullscreen.vsh",
-      "fragment": "shaderlink_example:shaders/core/smoke.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/fullscreen.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/core/smoke.fsh",
       "blend": "opaque",
       "priority": 0
     }

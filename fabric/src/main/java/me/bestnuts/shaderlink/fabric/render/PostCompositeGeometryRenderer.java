@@ -81,7 +81,11 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         if (failed) {
             return;
         }
-        ItemBatchKey key = new ItemBatchKey(displayContext, sourceType);
+        ItemBatchKey key = new ItemBatchKey(
+                displayContext,
+                IdentityReference.of(sourceType),
+                IdentityReference.of(pose)
+        );
         itemBatches.computeIfAbsent(key, ignored -> new ItemGeometryBatch(sourceType, passes))
                 .add(pose, quad, quadInstance);
     }
@@ -219,11 +223,16 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         }
     }
 
-    private record ItemBatchKey(ItemDisplayContext displayContext, RenderType renderType) {
+    private record ItemBatchKey(
+            ItemDisplayContext displayContext,
+            IdentityReference<RenderType> renderType,
+            IdentityReference<PoseStack.Pose> pose
+    ) {
 
         private ItemBatchKey {
             Objects.requireNonNull(displayContext, "displayContext");
             Objects.requireNonNull(renderType, "renderType");
+            Objects.requireNonNull(pose, "pose");
         }
     }
 

@@ -3,8 +3,8 @@
     {
       "name": "text_tint",
       "type": "text",
-      "vertex": "shaderlink_example:shaders/core/text.vsh",
-      "fragment": "shaderlink_example:shaders/examples/text_tint.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/text.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/text_tint.fsh",
       "blend": "alpha",
       "priority": 0
     }

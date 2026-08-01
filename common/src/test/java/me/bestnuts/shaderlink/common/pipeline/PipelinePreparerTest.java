@@ -124,6 +124,26 @@ class PipelinePreparerTest {
         );
     }
 
+    @Test
+    void acceptsShaderLinkIsolatedResourceRoot() {
+        PipelinePreparer preparer = new PipelinePreparer(new ShaderSourceLoader(resource -> "void main() {}"));
+        ShaderPipeline pipeline = new ShaderPipelineDefinition(
+                "example:isolated",
+                List.of(pass(
+                        "main",
+                        "shaderlink/shaders/core/main.vsh",
+                        "shaderlink/shaders/core/main.fsh"
+                ))
+        );
+
+        PreparedPipeline prepared = preparer.prepare(List.of(pipeline)).getFirst();
+
+        assertEquals(
+                "example:shaderlink/shaders/core/main.vsh",
+                prepared.passes().getFirst().program().vertexSource().resource().toString()
+        );
+    }
+
     private RenderPass pass(String name, String vertex, String fragment) {
         return new RenderPassDefinition(
                 name,

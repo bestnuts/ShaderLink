@@ -26,6 +26,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class MinecraftRenderBackend implements RenderBackend {
 
@@ -40,6 +41,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
     private final TextShaderBindingPolicy textBindings;
     private final MinecraftDepthStencilStateFactory depthStencil = new MinecraftDepthStencilStateFactory();
     private final MinecraftGeometryUniformBindings geometryUniforms;
+    private final AtomicLong shaderGeneration = new AtomicLong();
 
     public MinecraftRenderBackend(MinecraftGeometryUniformBindings geometryUniforms) {
         this.geometryUniforms = Objects.requireNonNull(geometryUniforms, "geometryUniforms");
@@ -74,8 +76,21 @@ public final class MinecraftRenderBackend implements RenderBackend {
         }
 
         try {
-            MinecraftShaderLocation vertex = resourceMapper.map(pass.program().vertexSource().resource());
-            MinecraftShaderLocation fragment = resourceMapper.map(pass.program().fragmentSource().resource());
+            MinecraftShaderLocation vertexResource = resourceMapper.map(pass.program().vertexSource().resource());
+            MinecraftShaderLocation fragmentResource = resourceMapper.map(pass.program().fragmentSource().resource());
+            requireShaderType(vertexResource, ShaderType.VERTEX, "vertex");
+            requireShaderType(fragmentResource, ShaderType.FRAGMENT, "fragment");
+            long generation = shaderGeneration.getAndIncrement();
+            MinecraftRuntimeShader vertex = MinecraftRuntimeShader.create(
+                    ShaderType.VERTEX,
+                    pass.program().vertexSource().content(),
+                    generation
+            );
+            MinecraftRuntimeShader fragment = MinecraftRuntimeShader.create(
+                    ShaderType.FRAGMENT,
+                    pass.program().fragmentSource().content(),
+                    generation
+            );
             GpuDevice device = RenderSystem.getDevice();
             Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants =
                     compileVariants(pass, vertex, fragment, device);
@@ -90,8 +105,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
 
     private Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> compileVariants(
             PreparedRenderPass pass,
-            MinecraftShaderLocation vertex,
-            MinecraftShaderLocation fragment,
+            MinecraftRuntimeShader vertex,
+            MinecraftRuntimeShader fragment,
             GpuDevice device
     ) {
         Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants =
@@ -110,8 +125,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
 
     private void compileVariant(
             PreparedRenderPass pass,
-            MinecraftShaderLocation vertex,
-            MinecraftShaderLocation fragment,
+            MinecraftRuntimeShader vertex,
+            MinecraftRuntimeShader fragment,
             GpuDevice device,
             MinecraftProgramVariant variant,
             Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants
@@ -119,7 +134,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
         RenderPipeline pipeline = pipeline(pass, vertex.identifier(), fragment.identifier(), variant);
         CompiledRenderPipeline compiled = device.precompilePipeline(
                 pipeline,
-                shaderSource(pass, vertex, fragment)
+                shaderSource(vertex, fragment)
         );
         if (!compiled.isValid()) {
             String diagnostics = String.join(System.lineSeparator(), device.getLastDebugMessages());
@@ -235,19 +250,30 @@ public final class MinecraftRenderBackend implements RenderBackend {
     }
 
     private com.mojang.blaze3d.shaders.ShaderSource shaderSource(
-            PreparedRenderPass pass,
-            MinecraftShaderLocation vertex,
-            MinecraftShaderLocation fragment
+            MinecraftRuntimeShader vertex,
+            MinecraftRuntimeShader fragment
     ) {
         return (identifier, type) -> {
-            if (type == ShaderType.VERTEX && identifier.equals(vertex.identifier())) {
-                return pass.program().vertexSource().content();
+            if (type == vertex.type() && identifier.equals(vertex.identifier())) {
+                return vertex.source();
             }
-            if (type == ShaderType.FRAGMENT && identifier.equals(fragment.identifier())) {
-                return pass.program().fragmentSource().content();
+            if (type == fragment.type() && identifier.equals(fragment.identifier())) {
+                return fragment.source();
             }
             return null;
         };
+    }
+
+    private void requireShaderType(
+            MinecraftShaderLocation location,
+            ShaderType expected,
+            String stage
+    ) throws java.io.IOException {
+        if (location.type() != expected) {
+            throw new java.io.IOException(
+                    "Minecraft " + stage + " shader resource has type " + location.type()
+            );
+        }
     }
 
     private String fingerprint(PreparedRenderPass pass) {

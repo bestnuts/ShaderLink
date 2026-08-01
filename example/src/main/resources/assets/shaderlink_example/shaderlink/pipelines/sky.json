@@ -4,8 +4,8 @@
       "name": "sky_stage",
       "type": "sky",
       "stage": "after_sky",
-      "vertex": "shaderlink_example:shaders/core/fullscreen.vsh",
-      "fragment": "shaderlink_example:shaders/core/sky.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/fullscreen.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/core/sky.fsh",
       "blend": "opaque",
       "priority": 0
     }

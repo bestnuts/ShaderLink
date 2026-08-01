@@ -12,10 +12,12 @@ Fullscreen passes execute after the shader pack's final composite through Shader
 
 ```text
 assets/<namespace>/shaderlink/pipelines/<name>.json
-assets/<namespace>/shaders/core/<name>.vsh
-assets/<namespace>/shaders/core/<name>.fsh
+assets/<namespace>/shaderlink/shaders/core/<name>.vsh
+assets/<namespace>/shaderlink/shaders/core/<name>.fsh
 assets/<namespace>/shaders/include/<name>.glsl
 ```
+
+ShaderLink 전용 vertex/fragment shader는 `shaderlink/shaders/`에 둔다. 이 경로는 바닐라 `ShaderManager`의 `shaders/` 검색 범위와 분리된다. 기존 Core Shader를 재사용하거나 바닐라 호환 리소스팩을 구성할 때는 `assets/<namespace>/shaders/` 경로도 계속 사용할 수 있다.
 
 ## Pipeline JSON
 
@@ -25,8 +27,8 @@ assets/<namespace>/shaders/include/<name>.glsl
     {
       "name": "color_grade",
       "type": "fullscreen",
-      "vertex": "example:shaders/core/fullscreen.vsh",
-      "fragment": "example:shaders/core/color_grade.fsh",
+      "vertex": "example:shaderlink/shaders/core/fullscreen.vsh",
+      "fragment": "example:shaderlink/shaders/core/color_grade.fsh",
       "blend": "opaque",
       "priority": 0
     }
@@ -40,8 +42,8 @@ assets/<namespace>/shaders/include/<name>.glsl
 {
   "name": "block_overlay",
   "type": "block",
-  "vertex": "example:shaders/core/block.vsh",
-  "fragment": "example:shaders/core/block_overlay.fsh",
+  "vertex": "example:shaderlink/shaders/core/block.vsh",
+  "fragment": "example:shaderlink/shaders/core/block_overlay.fsh",
   "blend": "alpha",
   "state": {
     "depth_test": "greater_equal",
@@ -70,8 +72,8 @@ World-stage 기본값은 alpha 보존을 위한 `rgb`, fullscreen 기본값은 `
   "name": "terrain_grade",
   "type": "terrain",
   "stage": "after_translucent_terrain",
-  "vertex": "example:shaders/core/fullscreen.vsh",
-  "fragment": "example:shaders/core/terrain_grade.fsh"
+  "vertex": "example:shaderlink/shaders/core/fullscreen.vsh",
+  "fragment": "example:shaderlink/shaders/core/terrain_grade.fsh"
 }
 ```
 

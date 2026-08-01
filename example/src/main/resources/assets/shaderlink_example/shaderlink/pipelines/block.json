@@ -3,8 +3,8 @@
     {
       "name": "block_marker",
       "type": "block",
-      "vertex": "shaderlink_example:shaders/core/block.vsh",
-      "fragment": "shaderlink_example:shaders/examples/block_marker.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/block.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/block_marker.fsh",
       "blend": "alpha",
       "state": {
         "depth_test": "greater_equal",

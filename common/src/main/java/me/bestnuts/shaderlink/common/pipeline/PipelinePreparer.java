@@ -3,6 +3,7 @@ package me.bestnuts.shaderlink.common.pipeline;
 import me.bestnuts.shaderlink.api.pipeline.RenderPass;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipeline;
 import me.bestnuts.shaderlink.api.shader.ShaderResource;
+import me.bestnuts.shaderlink.api.shader.ShaderResourceRoot;
 import me.bestnuts.shaderlink.common.shader.ShaderSource;
 import me.bestnuts.shaderlink.common.shader.ShaderSourceLoader;
 import me.bestnuts.shaderlink.common.shader.ShaderStage;
@@ -87,9 +88,7 @@ public final class PipelinePreparer {
             String extension,
             Map<ShaderKey, ShaderSource> sourceCache
     ) {
-        if (!resource.path().startsWith("shaders/")) {
-            throw new IllegalArgumentException("shader resource must be inside shaders/: " + resource);
-        }
+        ShaderResourceRoot.resolve(resource);
         if (!resource.path().endsWith(extension)) {
             throw new IllegalArgumentException(
                     stage.name().toLowerCase(Locale.ROOT) + " shader must end with " + extension

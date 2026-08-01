@@ -3,8 +3,8 @@
     {
       "name": "gui_color_tint",
       "type": "gui",
-      "vertex": "shaderlink_example:shaders/core/gui.vsh",
-      "fragment": "shaderlink_example:shaders/examples/gui_tint.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/gui.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/gui_tint.fsh",
       "blend": "alpha",
       "priority": 0
     }

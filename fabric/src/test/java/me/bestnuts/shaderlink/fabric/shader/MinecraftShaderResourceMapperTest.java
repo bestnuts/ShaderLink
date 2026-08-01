@@ -34,6 +34,16 @@ class MinecraftShaderResourceMapperTest {
     }
 
     @Test
+    void mapsShaderLinkIsolatedShaderWithoutVanillaRoot() throws Exception {
+        MinecraftShaderLocation location = mapper.map(
+                new ShaderResource("shaderlink", "shaderlink/shaders/core/main.vsh")
+        );
+
+        assertEquals("shaderlink:shaderlink/core/main", location.identifier().toString());
+        assertEquals(ShaderType.VERTEX, location.type());
+    }
+
+    @Test
     void rejectsResourcesOutsideMinecraftShaderRoot() {
         assertThrows(
                 IOException.class,

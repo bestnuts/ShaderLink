@@ -3,8 +3,8 @@
     {
       "name": "world_item_tint",
       "type": "item",
-      "vertex": "shaderlink_example:shaders/core/item.vsh",
-      "fragment": "shaderlink_example:shaders/examples/item_tint.fsh",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/item.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/item_tint.fsh",
       "blend": "alpha",
       "priority": 0
     }
