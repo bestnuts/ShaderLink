@@ -2,6 +2,7 @@ package me.bestnuts.shaderlink.fabric.shader;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DestFactor;
 import com.mojang.blaze3d.platform.SourceFactor;
@@ -13,9 +14,12 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import me.bestnuts.shaderlink.api.pipeline.BlendMode;
 import me.bestnuts.shaderlink.api.pipeline.ColorWriteMask;
+import me.bestnuts.shaderlink.api.pipeline.DepthTest;
+import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 import me.bestnuts.shaderlink.common.backend.RenderBackend;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
+import me.bestnuts.shaderlink.fabric.binding.MinecraftGeometryUniformBindings;
 import net.minecraft.resources.Identifier;
 
 import java.nio.charset.StandardCharsets;
@@ -31,6 +35,11 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
 
     private final MinecraftShaderResourceMapper resourceMapper = new MinecraftShaderResourceMapper();
     private final AtomicLong shaderGeneration = new AtomicLong();
+    private final MinecraftGeometryUniformBindings uniformBindings;
+
+    public MinecraftRenderBackend21(MinecraftGeometryUniformBindings uniformBindings) {
+        this.uniformBindings = Objects.requireNonNull(uniformBindings, "uniformBindings");
+    }
 
     @Override
     public CompiledProgram compile(PreparedRenderPass renderPass) {
@@ -54,7 +63,11 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
             }
             Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants = new EnumMap<>(MinecraftProgramVariant.class);
             variants.put(MinecraftProgramVariant.DEFAULT, new MinecraftCompiledProgram.PipelineVariant(pipeline, compiled));
+            if (pass.definition().type().executionKind() != me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind.POST_PROCESS) {
+                uniformBindings.register(pipeline, pass.program().bindings().uniformBlockNames());
+            }
             return new MinecraftCompiledProgram(variants, () -> {
+                uniformBindings.unregister(pipeline);
             });
         } catch (java.io.IOException exception) {
             throw new IllegalArgumentException("Invalid Minecraft shader resource", exception);
@@ -62,12 +75,15 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
     }
 
     private RenderPipeline pipeline(PreparedRenderPass pass, Identifier vertexShader, Identifier fragmentShader) {
+        RenderPassType type = pass.definition().type();
         RenderPipeline.Builder builder = RenderPipeline.builder()
                 .withLocation(Identifier.fromNamespaceAndPath("shaderlink", "runtime/" + fingerprint(pass)))
                 .withVertexShader(vertexShader)
                 .withFragmentShader(fragmentShader)
                 .withCull(pass.definition().renderState().cull())
-                .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
+                .withVertexFormat(vertexFormat(type), type == RenderPassType.FULLSCREEN ? VertexFormat.Mode.TRIANGLES : VertexFormat.Mode.QUADS)
+                .withDepthTestFunction(depthTest(pass.definition().renderState().depthTest()))
+                .withDepthWrite(pass.definition().renderState().depthWrite());
         BlendFunction blend = blend(pass.definition().blendMode());
         if (blend != null) builder.withBlend(blend);
         ColorWriteMask colorWrite = pass.definition().renderState().colorWrite();
@@ -75,6 +91,27 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
         pass.program().bindings().samplerNames().forEach(builder::withSampler);
         pass.program().bindings().uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
         return builder.build();
+    }
+
+    private VertexFormat vertexFormat(RenderPassType type) {
+        return switch (type) {
+            case BLOCK, TERRAIN -> DefaultVertexFormat.BLOCK;
+            case ENTITY, ITEM -> DefaultVertexFormat.NEW_ENTITY;
+            case PARTICLE -> DefaultVertexFormat.PARTICLE;
+            case FULLSCREEN, SKY, STARS, CLOUDS -> DefaultVertexFormat.EMPTY;
+            case GUI, GUI_TEXTURED, TEXT -> DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
+        };
+    }
+
+    private DepthTestFunction depthTest(DepthTest depthTest) {
+        return switch (depthTest) {
+            case ALWAYS -> DepthTestFunction.NO_DEPTH_TEST;
+            case LESS -> DepthTestFunction.LESS_DEPTH_TEST;
+            case LESS_EQUAL -> DepthTestFunction.LEQUAL_DEPTH_TEST;
+            case EQUAL -> DepthTestFunction.EQUAL_DEPTH_TEST;
+            case GREATER -> DepthTestFunction.GREATER_DEPTH_TEST;
+            case NOT_EQUAL, GREATER_EQUAL, NEVER -> throw new IllegalArgumentException("Depth test is unsupported on Minecraft 1.21.11: " + depthTest);
+        };
     }
 
     private BlendFunction blend(BlendMode blendMode) {

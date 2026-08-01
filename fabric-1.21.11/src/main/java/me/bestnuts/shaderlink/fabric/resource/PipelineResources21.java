@@ -7,6 +7,7 @@ import me.bestnuts.shaderlink.common.pipeline.PipelineRegistryImpl;
 import me.bestnuts.shaderlink.common.pipeline.PipelineRuntimeReloader;
 import me.bestnuts.shaderlink.common.pipeline.PreparedPipelineRegistry;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftRenderBackend21;
+import me.bestnuts.shaderlink.fabric.binding.MinecraftGeometryUniformBindings;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.minecraft.resources.Identifier;
@@ -22,11 +23,13 @@ public final class PipelineResources21 {
     public static void register(
             PipelineRegistryImpl registry,
             PreparedPipelineRegistry preparedRegistry,
-            CompiledPipelineRegistry compiledRegistry
+            CompiledPipelineRegistry compiledRegistry,
+            MinecraftGeometryUniformBindings uniformBindings,
+            Runnable refresh
     ) {
         ResourceLoader resources = ResourceLoader.get(PackType.CLIENT_RESOURCES);
         PipelineRuntimeReloader reloader = new PipelineRuntimeReloader(
-                new PipelineCompiler(new MinecraftRenderBackend21()),
+                new PipelineCompiler(new MinecraftRenderBackend21(uniformBindings)),
                 registry,
                 preparedRegistry,
                 compiledRegistry
@@ -35,12 +38,16 @@ public final class PipelineResources21 {
                 RELOAD_LISTENER_ID,
                 new PipelineResourceReloadListener21(
                         new PipelineResourceLoader(new PipelineLoader()),
-                        new PipelineResourcePreparer(),
+                        new PipelineResourcePreparer(java.util.Set.of(
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.FULLSCREEN,
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.BLOCK,
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.ENTITY,
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.ITEM
+                        )),
                         registry,
                         preparedRegistry,
                         reloader,
-                        () -> {
-                        }
+                        refresh
                 )
         );
         resources.addReloaderOrdering(ResourceReloaderKeys.Client.SHADERS, RELOAD_LISTENER_ID);

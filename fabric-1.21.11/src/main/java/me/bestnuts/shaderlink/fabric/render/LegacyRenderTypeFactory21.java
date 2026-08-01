@@ -1,0 +1,70 @@
+package me.bestnuts.shaderlink.fabric.render;
+
+import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
+import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyRenderSetupAccessor;
+import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyRenderTypeAccessor;
+import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyTextureBindingAccessor;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import org.jspecify.annotations.Nullable;
+
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+final class LegacyRenderTypeFactory21 {
+
+    private final String namePrefix;
+    private final Map<CompiledRenderPass, Map<RenderType, Optional<RenderType>>> cache = new IdentityHashMap<>();
+
+    LegacyRenderTypeFactory21(String namePrefix) {
+        this.namePrefix = Objects.requireNonNull(namePrefix, "namePrefix");
+    }
+
+    @Nullable RenderType resolve(CompiledRenderPass pass, RenderType original) {
+        Map<RenderType, Optional<RenderType>> passCache = cache.computeIfAbsent(pass, ignored -> new IdentityHashMap<>());
+        return passCache.computeIfAbsent(original, type -> Optional.ofNullable(create(pass, type))).orElse(null);
+    }
+
+    void clear() {
+        cache.clear();
+    }
+
+    private @Nullable RenderType create(CompiledRenderPass pass, RenderType original) {
+        if (!(pass.program() instanceof MinecraftCompiledProgram program)) throw new IllegalArgumentException("Pass was not compiled by MinecraftRenderBackend21");
+        LegacyRenderSetupAccessor state = (LegacyRenderSetupAccessor) (Object) ((LegacyRenderTypeAccessor) original).shaderlink$state();
+        List<String> samplers = pass.prepared().program().bindings().samplerNames();
+        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(program.pipeline());
+        if (!copyTextures(builder, state.shaderlink$textures(), samplers)) return null;
+        if (samplers.contains("Sampler1")) {
+            if (!state.shaderlink$useOverlay()) return null;
+            builder.useOverlay();
+        }
+        if (samplers.contains("Sampler2")) {
+            if (!state.shaderlink$useLightmap()) return null;
+            builder.useLightmap();
+        }
+        if (state.shaderlink$affectsCrumbling()) builder.affectsCrumbling();
+        if (state.shaderlink$sortOnUpload()) builder.sortOnUpload();
+        RenderSetup setup = builder
+                .setLayeringTransform(state.shaderlink$layeringTransform())
+                .setOutputTarget(state.shaderlink$outputTarget())
+                .setTextureTransform(state.shaderlink$textureTransform())
+                .createRenderSetup();
+        return RenderType.create(namePrefix + pass.prepared().definition().name(), setup);
+    }
+
+    private boolean copyTextures(RenderSetup.RenderSetupBuilder builder, Map<String, Object> textures, List<String> samplers) {
+        for (String sampler : samplers) {
+            if (sampler.equals("Sampler1") || sampler.equals("Sampler2")) continue;
+            Object binding = textures.get(sampler);
+            if (binding == null) return false;
+            LegacyTextureBindingAccessor texture = (LegacyTextureBindingAccessor) binding;
+            builder.withTexture(sampler, texture.shaderlink$location(), texture.shaderlink$sampler());
+        }
+        return true;
+    }
+}

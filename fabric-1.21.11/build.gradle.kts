@@ -17,8 +17,6 @@ sourceSets {
             "me/bestnuts/shaderlink/fabric/compat/GeometryDepthSources.java",
             "me/bestnuts/shaderlink/fabric/compat/IrisGeometryDepthSource.java",
             "me/bestnuts/shaderlink/fabric/mixin/**",
-            "me/bestnuts/shaderlink/fabric/binding/MinecraftGeometryUniformBindings.java",
-            "me/bestnuts/shaderlink/fabric/binding/ShaderLinkGeometryUniformBridge.java",
             "me/bestnuts/shaderlink/fabric/render/Block*.java",
             "me/bestnuts/shaderlink/fabric/render/Entity*.java",
             "me/bestnuts/shaderlink/fabric/render/Geometry*.java",
