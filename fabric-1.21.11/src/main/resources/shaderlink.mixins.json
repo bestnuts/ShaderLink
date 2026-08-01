@@ -1,15 +1,15 @@
 {
   "required": true,
-  "package": "me.bestnuts.shaderlink.fabric",
+  "package": "me.bestnuts.shaderlink.fabric.v1_21.mixin",
   "client": [
-    "v26_1.mixin.GameRendererMixin26",
-    "v1_21.mixin.LegacyRenderPassMixin21",
-    "v1_21.mixin.LegacyEntityMixin21",
-    "v1_21.mixin.LegacyItemMixin21",
-    "v1_21.mixin.LegacyChunkMixin21",
-    "v1_21.accessor.LegacyRenderTypeAccessor",
-    "v1_21.accessor.LegacyRenderSetupAccessor",
-    "v1_21.accessor.LegacyTextureBindingAccessor"
+    "LegacyGameRendererMixin21",
+    "LegacyRenderPassMixin21",
+    "LegacyEntityMixin21",
+    "LegacyItemMixin21",
+    "LegacyChunkMixin21",
+    "accessor.LegacyRenderTypeAccessor",
+    "accessor.LegacyRenderSetupAccessor",
+    "accessor.LegacyTextureBindingAccessor"
   ],
   "injectors": {"defaultRequire": 1}
 }

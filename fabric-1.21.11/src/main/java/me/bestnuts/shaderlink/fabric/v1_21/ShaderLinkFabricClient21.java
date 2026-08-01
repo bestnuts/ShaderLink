@@ -9,6 +9,7 @@ import me.bestnuts.shaderlink.common.render.RenderSchedulerImpl;
 import me.bestnuts.shaderlink.common.runtime.ShaderRuntimeImpl;
 import me.bestnuts.shaderlink.common.uniform.UniformRegistryImpl;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftUniformBufferManager;
+import me.bestnuts.shaderlink.fabric.binding.MinecraftUniformBufferResolver21;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftGeometryUniformBindings;
 import me.bestnuts.shaderlink.fabric.binding.ShaderLinkGeometryUniformBridge;
 import me.bestnuts.shaderlink.fabric.render.LegacyEntityBridge21;
@@ -24,6 +25,7 @@ import me.bestnuts.shaderlink.fabric.uniform.ShaderLinkDefaultUniforms;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public final class ShaderLinkFabricClient21 implements ClientModInitializer {
 
@@ -31,7 +33,7 @@ public final class ShaderLinkFabricClient21 implements ClientModInitializer {
     private final PreparedPipelineRegistry preparedPipelineRegistry = new PreparedPipelineRegistry();
     private final CompiledPipelineRegistry compiledPipelineRegistry = new CompiledPipelineRegistry();
     private final UniformRegistryImpl uniformRegistry = new UniformRegistryImpl();
-    private final MinecraftUniformBufferManager uniformBuffers = new MinecraftUniformBufferManager(uniformRegistry);
+    private final MinecraftUniformBufferManager uniformBuffers = new MinecraftUniformBufferManager(uniformRegistry, new MinecraftUniformBufferResolver21());
     private final MinecraftGeometryUniformBindings geometryUniforms = new MinecraftGeometryUniformBindings(uniformBuffers);
     private final LegacyEntityPipeline21 entityRenderer = new LegacyEntityPipeline21(compiledPipelineRegistry);
     private final LegacyItemPipeline21 itemRenderer = new LegacyItemPipeline21(compiledPipelineRegistry);
@@ -41,7 +43,7 @@ public final class ShaderLinkFabricClient21 implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ShaderLinkDefaultUniforms.register(uniformRegistry);
+        ShaderLinkDefaultUniforms.register(uniformRegistry, ClientLevel::getDayTime);
         FabricLoader.getInstance().getEntrypoints("shaderlink", ShaderRuntimeInitializer.class)
                 .forEach(initializer -> initializer.initialize(runtime));
         ShaderLinkRenderBridge26.install(frameRenderer);

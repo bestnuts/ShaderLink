@@ -40,6 +40,7 @@ import me.bestnuts.shaderlink.fabric.uniform.ShaderLinkDefaultUniforms;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public final class ShaderLinkFabricClient implements ClientModInitializer {
 
@@ -107,7 +108,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ShaderLinkDefaultUniforms.register(uniformRegistry);
+        ShaderLinkDefaultUniforms.register(uniformRegistry, ClientLevel::getOverworldClockTime);
         ShaderLinkGeometryUniformBridge.install(geometryUniformBindings);
         FabricLoader.getInstance()
                 .getEntrypoints("shaderlink", ShaderRuntimeInitializer.class)

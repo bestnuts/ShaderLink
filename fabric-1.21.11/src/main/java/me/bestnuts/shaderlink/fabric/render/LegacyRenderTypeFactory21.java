@@ -2,9 +2,9 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
-import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyRenderSetupAccessor;
-import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyRenderTypeAccessor;
-import me.bestnuts.shaderlink.fabric.v1_21.accessor.LegacyTextureBindingAccessor;
+import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderSetupAccessor;
+import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderTypeAccessor;
+import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyTextureBindingAccessor;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import org.jspecify.annotations.Nullable;

@@ -1,4 +1,4 @@
-package me.bestnuts.shaderlink.fabric.v1_21.accessor;
+package me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor;
 
 import com.mojang.blaze3d.textures.GpuSampler;
 import net.minecraft.resources.Identifier;

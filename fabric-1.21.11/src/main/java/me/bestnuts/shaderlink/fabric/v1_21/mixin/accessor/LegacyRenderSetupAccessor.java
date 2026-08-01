@@ -1,4 +1,4 @@
-package me.bestnuts.shaderlink.fabric.v1_21.accessor;
+package me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor;
 
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.OutputTarget;

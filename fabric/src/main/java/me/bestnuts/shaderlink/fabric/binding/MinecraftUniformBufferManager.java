@@ -36,6 +36,10 @@ public final class MinecraftUniformBufferManager implements AutoCloseable {
         );
     }
 
+    public MinecraftUniformBufferManager(UniformRegistry registry, UniformBufferResolver nativeResolver) {
+        this(registry, nativeResolver, new UniformBlockEncoder(), new MinecraftUniformBufferDevice());
+    }
+
     MinecraftUniformBufferManager(
             UniformRegistry registry,
             UniformBufferResolver nativeResolver,

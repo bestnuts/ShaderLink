@@ -120,7 +120,7 @@ class ShaderLinkUniformProviderTest {
     void registersDefaultBlocks() {
         UniformRegistryImpl registry = new UniformRegistryImpl();
 
-        ShaderLinkDefaultUniforms.register(registry);
+        ShaderLinkDefaultUniforms.register(registry, level -> 0L);
 
         assertNotNull(registry.provider("ShaderLinkWorld"));
         assertNotNull(registry.provider("ShaderLinkPlayer"));
