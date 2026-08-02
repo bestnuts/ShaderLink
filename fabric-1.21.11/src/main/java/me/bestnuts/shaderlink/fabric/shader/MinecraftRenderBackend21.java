@@ -119,6 +119,7 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
             case ENTITY, ITEM -> DefaultVertexFormat.NEW_ENTITY;
             case PARTICLE -> DefaultVertexFormat.PARTICLE;
             case LINE -> DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH;
+            case MAP -> DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
             case FULLSCREEN, SKY, STARS, CLOUDS -> DefaultVertexFormat.EMPTY;
             case GUI, GUI_TEXTURED, TEXT -> DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
         };

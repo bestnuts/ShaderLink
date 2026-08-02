@@ -1,0 +1,18 @@
+{
+  "passes": [
+    {
+      "name": "map_tint",
+      "type": "map",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/map.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/map_tint.fsh",
+      "blend": "alpha",
+      "state": {
+        "depth_test": "greater_equal",
+        "depth_write": false,
+        "cull": false,
+        "color_write": "rgba"
+      },
+      "priority": 0
+    }
+  ]
+}

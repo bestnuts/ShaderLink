@@ -54,6 +54,7 @@ public final class RenderPassExecutorRegistry {
                 .registerGeometryType(RenderPassType.ITEM)
                 .registerGeometryType(RenderPassType.PARTICLE)
                 .registerGeometryType(RenderPassType.LINE)
+                .registerGeometryType(RenderPassType.MAP)
                 .registerUiType(RenderPassType.GUI)
                 .registerUiType(RenderPassType.GUI_TEXTURED)
                 .registerUiType(RenderPassType.TEXT)
