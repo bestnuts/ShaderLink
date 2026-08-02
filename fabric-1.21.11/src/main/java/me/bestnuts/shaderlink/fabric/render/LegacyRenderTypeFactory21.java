@@ -2,6 +2,7 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderSetupAccessor;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderTypeAccessor;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyTextureBindingAccessor;
@@ -20,15 +21,21 @@ final class LegacyRenderTypeFactory21 {
 
     private final String namePrefix;
     private final boolean mainTarget;
+    private final MinecraftProgramVariant variant;
     private final Map<CompiledRenderPass, Map<RenderType, Optional<RenderType>>> cache = new IdentityHashMap<>();
 
     LegacyRenderTypeFactory21(String namePrefix) {
-        this(namePrefix, false);
+        this(namePrefix, false, MinecraftProgramVariant.DEFAULT);
     }
 
     LegacyRenderTypeFactory21(String namePrefix, boolean mainTarget) {
+        this(namePrefix, mainTarget, MinecraftProgramVariant.DEFAULT);
+    }
+
+    LegacyRenderTypeFactory21(String namePrefix, boolean mainTarget, MinecraftProgramVariant variant) {
         this.namePrefix = Objects.requireNonNull(namePrefix, "namePrefix");
         this.mainTarget = mainTarget;
+        this.variant = Objects.requireNonNull(variant, "variant");
     }
 
     @Nullable RenderType resolve(CompiledRenderPass pass, RenderType original) {
@@ -44,7 +51,7 @@ final class LegacyRenderTypeFactory21 {
         if (!(pass.program() instanceof MinecraftCompiledProgram program)) throw new IllegalArgumentException("Pass was not compiled by MinecraftRenderBackend21");
         LegacyRenderSetupAccessor state = (LegacyRenderSetupAccessor) (Object) ((LegacyRenderTypeAccessor) original).shaderlink$state();
         List<String> samplers = pass.prepared().program().bindings().samplerNames();
-        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(program.pipeline());
+        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(program.pipeline(variant));
         if (!copyTextures(builder, state.shaderlink$textures(), samplers)) return null;
         if (samplers.contains("Sampler1")) {
             if (!state.shaderlink$useOverlay()) return null;

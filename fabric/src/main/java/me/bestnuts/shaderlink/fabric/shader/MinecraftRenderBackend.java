@@ -113,7 +113,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
                 new EnumMap<>(MinecraftProgramVariant.class);
         if (pass.definition().type() == RenderPassType.TEXT) {
             for (MinecraftProgramVariant variant : MinecraftProgramVariant.values()) {
-                if (variant != MinecraftProgramVariant.DEFAULT) {
+                if (variant != MinecraftProgramVariant.DEFAULT && variant != MinecraftProgramVariant.ITEM_FIRST_PERSON) {
                     compileVariant(pass, vertex, fragment, device, variant, variants);
                 }
             }

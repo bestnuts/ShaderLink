@@ -28,6 +28,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.EnumMap;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
@@ -56,29 +57,46 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
             MinecraftRuntimeShader vertex = MinecraftRuntimeShader.create(ShaderType.VERTEX, pass.program().vertexSource().content(), generation);
             MinecraftRuntimeShader fragment = MinecraftRuntimeShader.create(ShaderType.FRAGMENT, pass.program().fragmentSource().content(), generation);
             GpuDevice device = RenderSystem.getDevice();
-            RenderPipeline pipeline = pipeline(pass, vertex.identifier(), fragment.identifier());
-            CompiledRenderPipeline compiled = IrisPipelineBypass21.call(pipeline, () -> device.precompilePipeline(pipeline, shaderSource(vertex, fragment)));
-            if (!compiled.isValid()) {
-                String diagnostics = String.join(System.lineSeparator(), device.getLastDebugMessages());
-                throw new IllegalStateException(diagnostics.isBlank() ? "GPU pipeline compilation failed" : diagnostics);
-            }
             Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants = new EnumMap<>(MinecraftProgramVariant.class);
-            variants.put(MinecraftProgramVariant.DEFAULT, new MinecraftCompiledProgram.PipelineVariant(pipeline, compiled));
-            if (pass.definition().type().executionKind() != me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind.POST_PROCESS) {
-                uniformBindings.register(pipeline, pass.program().bindings().uniformBlockNames());
+            compileVariant(pass, vertex, fragment, device, MinecraftProgramVariant.DEFAULT, variants);
+            if (pass.definition().type() == RenderPassType.ITEM) {
+                compileVariant(pass, vertex, fragment, device, MinecraftProgramVariant.ITEM_FIRST_PERSON, variants);
             }
-            return new MinecraftCompiledProgram(variants, () -> {
-                uniformBindings.unregister(pipeline);
-            });
+            if (pass.definition().type().executionKind() != me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind.POST_PROCESS) {
+                variants.values().forEach(variant -> uniformBindings.register(variant.pipeline(), pass.program().bindings().uniformBlockNames()));
+            }
+            return new MinecraftCompiledProgram(variants, () -> variants.values().forEach(variant -> uniformBindings.unregister(variant.pipeline())));
         } catch (java.io.IOException exception) {
             throw new IllegalArgumentException("Invalid Minecraft shader resource", exception);
         }
     }
 
-    private RenderPipeline pipeline(PreparedRenderPass pass, Identifier vertexShader, Identifier fragmentShader) {
+    private void compileVariant(
+            PreparedRenderPass pass,
+            MinecraftRuntimeShader vertex,
+            MinecraftRuntimeShader fragment,
+            GpuDevice device,
+            MinecraftProgramVariant variant,
+            Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants
+    ) {
+        RenderPipeline pipeline = pipeline(pass, vertex.identifier(), fragment.identifier(), variant);
+        CompiledRenderPipeline compiled = IrisPipelineBypass21.call(pipeline, () -> device.precompilePipeline(pipeline, shaderSource(vertex, fragment)));
+        if (!compiled.isValid()) {
+            String diagnostics = String.join(System.lineSeparator(), device.getLastDebugMessages());
+            throw new IllegalStateException(diagnostics.isBlank() ? "GPU pipeline compilation failed" : diagnostics);
+        }
+        variants.put(variant, new MinecraftCompiledProgram.PipelineVariant(pipeline, compiled));
+    }
+
+    private RenderPipeline pipeline(
+            PreparedRenderPass pass,
+            Identifier vertexShader,
+            Identifier fragmentShader,
+            MinecraftProgramVariant variant
+    ) {
         RenderPassType type = pass.definition().type();
         RenderPipeline.Builder builder = RenderPipeline.builder()
-                .withLocation(Identifier.fromNamespaceAndPath("shaderlink", "runtime/" + fingerprint(pass)))
+                .withLocation(Identifier.fromNamespaceAndPath("shaderlink", "runtime/" + fingerprint(pass) + "/" + variant.name().toLowerCase(Locale.ROOT)))
                 .withVertexShader(vertexShader)
                 .withFragmentShader(fragmentShader)
                 .withCull(pass.definition().renderState().cull())
@@ -91,6 +109,7 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
         builder.withColorWrite(colorWrite != ColorWriteMask.NONE, colorWrite == ColorWriteMask.RGBA);
         pass.program().bindings().samplerNames().forEach(builder::withSampler);
         pass.program().bindings().uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
+        variant.shaderDefines().forEach(builder::withShaderDefine);
         return builder.build();
     }
 

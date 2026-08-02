@@ -4,6 +4,7 @@ import java.util.List;
 
 public enum MinecraftProgramVariant {
     DEFAULT(false, false, false),
+    ITEM_FIRST_PERSON(false, false, false, "IS_FIRST_PERSON_ITEM"),
     GUI_TEXT(true, false, false, "IS_GUI"),
     GUI_TEXT_GRAYSCALE(true, false, false, "IS_GUI", "IS_GRAYSCALE"),
     GUI_TEXT_BACKGROUND(true, true, false, "IS_GUI", "IS_BACKGROUND"),
