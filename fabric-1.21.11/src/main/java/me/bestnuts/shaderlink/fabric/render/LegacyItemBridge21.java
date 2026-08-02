@@ -23,6 +23,11 @@ public final class LegacyItemBridge21 {
         if (current != null) current.render(submits, buffers);
     }
 
+    public static void prepare(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers) {
+        LegacyItemPipeline21 current = renderer;
+        if (current != null) current.prepare(submits, buffers);
+    }
+
     public static void beginFrame() {
         LegacyItemPipeline21 current = renderer;
         if (current != null) current.beginFrame();

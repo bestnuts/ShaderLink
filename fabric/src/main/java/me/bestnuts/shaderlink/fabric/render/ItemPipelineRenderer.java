@@ -21,6 +21,7 @@ public final class ItemPipelineRenderer {
     private final GeometryRenderTypeFactory renderTypes = new GeometryRenderTypeFactory("shaderlink_item_");
     private final RenderPassExecutionPolicy executionPolicy;
     private final @Nullable ItemPostCompositeReplay postCompositeReplay;
+    private final ItemTextureSelector selector = new ItemTextureSelector();
     private volatile List<ScheduledRenderPass> passes = List.of();
 
     public ItemPipelineRenderer(CompiledPipelineRegistry pipelines) {
@@ -54,13 +55,14 @@ public final class ItemPipelineRenderer {
 
     public void refresh() {
         renderTypes.clear();
+        selector.clear();
         passes = scheduler.schedule(pipelines.pipelines(), RenderPassType.ITEM);
         if (postCompositeReplay != null) {
             postCompositeReplay.refresh(passes);
         }
     }
 
-    public void submit(
+    public boolean submit(
             ItemDisplayContext displayContext,
             RenderType originalType,
             PoseStack.Pose pose,
@@ -69,16 +71,23 @@ public final class ItemPipelineRenderer {
             Function<RenderType, VertexConsumer> consumerFactory
     ) {
         ItemDisplayContext context = Objects.requireNonNull(displayContext, "displayContext");
-        if (!passes.isEmpty() && executionPolicy.replaysItemAfterComposite(context)) {
+        List<ScheduledRenderPass> matching = passes.stream()
+                .filter(scheduled -> scheduled.pass().prepared().definition().itemSelectors().isEmpty()
+                        || selector.matches(quad, scheduled.pass().prepared().definition().itemSelectors()))
+                .toList();
+        boolean replaceOriginal = matching.stream()
+                .anyMatch(scheduled -> !scheduled.pass().prepared().definition().itemSelectors().isEmpty());
+        if (!matching.isEmpty() && executionPolicy.replaysItemAfterComposite(context)) {
             requirePostCompositeReplay().capture(
                     context,
                     Objects.requireNonNull(originalType, "originalType"),
                     Objects.requireNonNull(pose, "pose"),
                     Objects.requireNonNull(quad, "quad"),
-                    Objects.requireNonNull(quadInstance, "quadInstance")
+                    Objects.requireNonNull(quadInstance, "quadInstance"),
+                    matching.stream().map(ScheduledRenderPass::pass).toList()
             );
             RenderCompatibilityDiagnostics.instance().executedItem(context);
-            return;
+            return replaceOriginal;
         }
         if (!executionPolicy.allowsItem(context)) {
             if (!passes.isEmpty()) {
@@ -87,10 +96,11 @@ public final class ItemPipelineRenderer {
                         RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON
                 );
             }
-            return;
+            return false;
         }
 
-        for (ScheduledRenderPass scheduled : passes) {
+        boolean rendered = false;
+        for (ScheduledRenderPass scheduled : matching) {
             RenderType renderType = renderTypes.resolve(scheduled.pass(), originalType);
             if (renderType != null) {
                 Objects.requireNonNull(consumerFactory.apply(renderType), "vertex consumer")
@@ -100,6 +110,7 @@ public final class ItemPipelineRenderer {
                                 Objects.requireNonNull(quadInstance, "quadInstance")
                         );
                 RenderCompatibilityDiagnostics.instance().executedItem(context);
+                rendered = true;
             } else {
                 RenderCompatibilityDiagnostics.instance().skippedItem(
                         context,
@@ -107,11 +118,13 @@ public final class ItemPipelineRenderer {
                 );
             }
         }
+        return replaceOriginal && rendered;
     }
 
     public void reset() {
         passes = List.of();
         renderTypes.clear();
+        selector.clear();
         if (postCompositeReplay != null) {
             postCompositeReplay.reset();
         }

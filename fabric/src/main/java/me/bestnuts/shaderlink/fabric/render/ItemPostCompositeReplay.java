@@ -13,16 +13,13 @@ import java.util.Objects;
 final class ItemPostCompositeReplay {
 
     private final PostCompositeGeometryRenderer renderer;
-    private volatile List<CompiledRenderPass> passes = List.of();
 
     ItemPostCompositeReplay(PostCompositeGeometryRenderer renderer) {
         this.renderer = Objects.requireNonNull(renderer, "renderer");
     }
 
     void refresh(List<ScheduledRenderPass> scheduledPasses) {
-        passes = List.copyOf(Objects.requireNonNull(scheduledPasses, "scheduledPasses")).stream()
-                .map(ScheduledRenderPass::pass)
-                .toList();
+        Objects.requireNonNull(scheduledPasses, "scheduledPasses");
     }
 
     void capture(
@@ -30,7 +27,8 @@ final class ItemPostCompositeReplay {
             RenderType sourceType,
             PoseStack.Pose pose,
             BakedQuad quad,
-            QuadInstance quadInstance
+            QuadInstance quadInstance,
+            List<CompiledRenderPass> passes
     ) {
         if (!renderer.available()) {
             return;
@@ -42,7 +40,7 @@ final class ItemPostCompositeReplay {
                     pose,
                     quad,
                     quadInstance,
-                    passes
+                    List.copyOf(Objects.requireNonNull(passes, "passes"))
             );
         } catch (RuntimeException exception) {
             renderer.disable("item", exception);
@@ -50,6 +48,5 @@ final class ItemPostCompositeReplay {
     }
 
     void reset() {
-        passes = List.of();
     }
 }

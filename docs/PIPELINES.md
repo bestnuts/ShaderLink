@@ -36,6 +36,21 @@ ShaderLink 전용 vertex/fragment shader는 `shaderlink/shaders/`에 둔다. 이
 }
 ```
 
+ITEM passes may replace only models whose baked texture contains one of the declared markers. Selectors use OR matching and scan each sprite once per resource reload.
+
+```json
+{
+  "name": "waypoint",
+  "type": "item",
+  "vertex": "example:shaderlink/shaders/core/item.vsh",
+  "fragment": "example:shaderlink/shaders/core/item.fsh",
+  "selectors": [
+    {"type": "texture_marker", "rgb": [0, 0, 0], "alpha": [17, 20]},
+    {"type": "texture_marker", "rgb": [255, 0, 0], "alpha": [1, 1]}
+  ]
+}
+```
+
 렌더 상태는 pass의 `state`에서 선택적으로 지정하며 생략한 값은 타입별 기본값 사용...
 
 ```json

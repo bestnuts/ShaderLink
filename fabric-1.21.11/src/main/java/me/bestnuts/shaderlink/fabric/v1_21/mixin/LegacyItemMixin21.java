@@ -13,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemFeatureRenderer.class)
 abstract class LegacyItemMixin21 {
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void shaderlink$prepareItems(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers, OutlineBufferSource outlines, CallbackInfo callbackInfo) {
+        LegacyItemBridge21.prepare(submits, buffers);
+    }
+
     @Inject(method = "render", at = @At("TAIL"))
     private void shaderlink$renderItems(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers, OutlineBufferSource outlines, CallbackInfo callbackInfo) {
         LegacyItemBridge21.render(submits, buffers);

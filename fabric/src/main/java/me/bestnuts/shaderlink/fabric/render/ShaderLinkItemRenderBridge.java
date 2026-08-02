@@ -25,7 +25,7 @@ public final class ShaderLinkItemRenderBridge {
         renderer = Objects.requireNonNull(itemRenderer, "itemRenderer");
     }
 
-    public static void submit(
+    public static boolean submit(
             ItemDisplayContext displayContext,
             RenderType originalType,
             PoseStack.Pose pose,
@@ -34,9 +34,7 @@ public final class ShaderLinkItemRenderBridge {
             Function<RenderType, VertexConsumer> consumerFactory
     ) {
         ItemPipelineRenderer current = renderer;
-        if (current != null) {
-            current.submit(displayContext, originalType, pose, quad, quadInstance, consumerFactory);
-        }
+        return current != null && current.submit(displayContext, originalType, pose, quad, quadInstance, consumerFactory);
     }
 
     public static synchronized void uninstall(ItemPipelineRenderer itemRenderer) {

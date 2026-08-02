@@ -33,6 +33,16 @@ public final class LegacyMapBridge21 {
         current.submit(collector, poseStack, renderType, geometry);
     }
 
+    public static void beginFrame() {
+        LegacyMapPipeline21 current = renderer;
+        if (current != null) current.beginFrame();
+    }
+
+    public static void renderAfterComposite() {
+        LegacyMapPipeline21 current = renderer;
+        if (current != null) current.renderAfterComposite();
+    }
+
     public static synchronized void uninstall(LegacyMapPipeline21 value) {
         if (renderer == value) renderer = null;
     }

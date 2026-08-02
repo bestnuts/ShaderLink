@@ -12,6 +12,7 @@
     "LegacyChunkMixin21",
     "accessor.LegacyRenderTypeAccessor",
     "accessor.LegacyRenderSetupAccessor",
+    "accessor.LegacySpriteContentsAccessor",
     "accessor.LegacyTextureBindingAccessor"
   ],
   "injectors": {"defaultRequire": 1}

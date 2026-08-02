@@ -1,5 +1,7 @@
 # MAP Pipeline
 
+When a MAP pass is available it replaces the original map geometry. Without a MAP pass, or when compatibility policy disables it, Minecraft renders the original geometry.
+
 지도 바탕과 지도 장식 custom geometry 처리...
 
 정점 계약은 `Position`, `Color`, `UV0`, `UV2`...

@@ -8,6 +8,7 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPass;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
 import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
+import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
 import org.junit.jupiter.api.Test;
 
 import java.io.StringReader;
@@ -162,6 +163,30 @@ class PipelineLoaderTest {
         ShaderPipelineDefinition pipeline = load(pass("entity", "example:main.vsh", ""));
 
         assertEquals(RenderPassType.ENTITY, pipeline.passes().getFirst().type());
+    }
+
+    @Test
+    void loadsMultipleItemTextureSelectors() {
+        ShaderPipelineDefinition pipeline = load(pass(
+                "item",
+                "example:main.vsh",
+                ",\"selectors\":["
+                        + "{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]},"
+                        + "{\"type\":\"texture_marker\",\"rgb\":[255,0,0],\"alpha\":[1,1]}]"
+        ));
+
+        assertEquals(
+                List.of(
+                        new ItemTextureMarker(0, 0, 0, 17, 20),
+                        new ItemTextureMarker(255, 0, 0, 1, 1)
+                ),
+                pipeline.passes().getFirst().itemSelectors()
+        );
+        assertFailure(
+                pass("entity", "example:main.vsh", ",\"selectors\":[{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]}]"),
+                "$.passes[0]",
+                "only supported for ITEM"
+        );
     }
 
     @Test

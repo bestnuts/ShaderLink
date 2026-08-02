@@ -38,15 +38,18 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
     private final MinecraftShaderResourceMapper resourceMapper = new MinecraftShaderResourceMapper();
     private final AtomicLong shaderGeneration = new AtomicLong();
     private final MinecraftGeometryUniformBindings uniformBindings;
+    private final MapShaderBindingPolicy mapBindings;
 
     public MinecraftRenderBackend21(MinecraftGeometryUniformBindings uniformBindings) {
         this.uniformBindings = Objects.requireNonNull(uniformBindings, "uniformBindings");
+        this.mapBindings = new MapShaderBindingPolicy(uniformBindings::supports);
     }
 
     @Override
     public CompiledProgram compile(PreparedRenderPass renderPass) {
         PreparedRenderPass pass = Objects.requireNonNull(renderPass, "renderPass");
         RenderSystem.assertOnRenderThread();
+        if (pass.definition().type() == RenderPassType.MAP) mapBindings.validate(pass);
 
         try {
             MinecraftShaderLocation vertexResource = resourceMapper.map(pass.program().vertexSource().resource());

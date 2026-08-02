@@ -4,6 +4,7 @@ import me.bestnuts.shaderlink.api.shader.ShaderProgram;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.List;
 
 public record RenderPassDefinition(
         String name,
@@ -12,6 +13,7 @@ public record RenderPassDefinition(
         ShaderProgram program,
         BlendMode blendMode,
         RenderState renderState,
+        List<ItemTextureMarker> itemSelectors,
         int priority
 ) implements RenderPass {
 
@@ -29,6 +31,7 @@ public record RenderPassDefinition(
                 program,
                 blendMode,
                 RenderState.defaults(type),
+                List.of(),
                 priority
         );
     }
@@ -41,7 +44,19 @@ public record RenderPassDefinition(
             BlendMode blendMode,
             int priority
     ) {
-        this(name, type, worldStage, program, blendMode, RenderState.defaults(type), priority);
+        this(name, type, worldStage, program, blendMode, RenderState.defaults(type), List.of(), priority);
+    }
+
+    public RenderPassDefinition(
+            String name,
+            RenderPassType type,
+            Optional<WorldRenderStage> worldStage,
+            ShaderProgram program,
+            BlendMode blendMode,
+            RenderState renderState,
+            int priority
+    ) {
+        this(name, type, worldStage, program, blendMode, renderState, List.of(), priority);
     }
 
     public RenderPassDefinition {
@@ -51,9 +66,13 @@ public record RenderPassDefinition(
         Objects.requireNonNull(program, "program");
         Objects.requireNonNull(blendMode, "blendMode");
         Objects.requireNonNull(renderState, "renderState");
+        itemSelectors = List.copyOf(Objects.requireNonNull(itemSelectors, "itemSelectors"));
         validateStage(type, worldStage);
         validateBlockLayers(type, renderState);
         validateDepthState(type, renderState);
+        if (type != RenderPassType.ITEM && !itemSelectors.isEmpty()) {
+            throw new IllegalArgumentException("item selectors are only supported for ITEM");
+        }
     }
 
     private static void validateDepthState(RenderPassType type, RenderState state) {

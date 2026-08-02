@@ -3,6 +3,7 @@ package me.bestnuts.shaderlink.api.pipeline;
 import me.bestnuts.shaderlink.api.shader.ShaderProgram;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface RenderPass {
 
@@ -17,6 +18,10 @@ public interface RenderPass {
     BlendMode blendMode();
 
     RenderState renderState();
+
+    default List<ItemTextureMarker> itemSelectors() {
+        return List.of();
+    }
 
     int priority();
 }

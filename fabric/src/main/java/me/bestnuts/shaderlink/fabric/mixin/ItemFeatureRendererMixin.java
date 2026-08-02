@@ -29,9 +29,8 @@ abstract class ItemFeatureRendererMixin {
             QuadInstance quadInstance,
             ItemFeatureRenderer.Submit submit
     ) {
-        original.putBakedQuad(pose, quad, quadInstance);
         RenderTypeFeatureRendererInvoker invoker = (RenderTypeFeatureRendererInvoker) this;
-        ShaderLinkItemRenderBridge.submit(
+        boolean replaced = ShaderLinkItemRenderBridge.submit(
                 submit.displayContext(),
                 quad.materialInfo().itemRenderType(),
                 pose,
@@ -39,5 +38,6 @@ abstract class ItemFeatureRendererMixin {
                 quadInstance,
                 invoker::shaderlink$getVertexBuilder
         );
+        if (!replaced) original.putBakedQuad(pose, quad, quadInstance);
     }
 }

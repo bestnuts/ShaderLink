@@ -19,6 +19,7 @@
     "accessor.RenderTypeAccessor",
     "accessor.RenderTypeInvoker",
     "accessor.RenderTypeFeatureRendererInvoker",
+    "accessor.SpriteContentsAccessor",
     "accessor.QuadParticlePreparedGroupAccessor",
     "accessor.TextureBindingAccessor"
   ],

@@ -46,7 +46,7 @@ public final class ShaderLinkFabricClient21 implements ClientModInitializer {
     private final LegacyItemPipeline21 itemRenderer = new LegacyItemPipeline21(compiledPipelineRegistry, shaderPackState);
     private final LegacyChunkPipeline21 blockRenderer = new LegacyChunkPipeline21(compiledPipelineRegistry);
     private final LegacyLinePipeline21 lineRenderer = new LegacyLinePipeline21(compiledPipelineRegistry);
-    private final LegacyMapPipeline21 mapRenderer = new LegacyMapPipeline21(compiledPipelineRegistry);
+    private final LegacyMapPipeline21 mapRenderer = new LegacyMapPipeline21(compiledPipelineRegistry, shaderPackState);
     private final PipelineFrameRenderer26 frameRenderer = new PipelineFrameRenderer26(compiledPipelineRegistry, uniformBuffers);
     private final ShaderRuntime runtime = new ShaderRuntimeImpl(pipelineRegistry, uniformRegistry, new RenderSchedulerImpl());
 

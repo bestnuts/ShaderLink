@@ -19,6 +19,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Objects;
 
 public final class LegacyItemPipeline21 {
@@ -30,6 +31,7 @@ public final class LegacyItemPipeline21 {
     private final LegacyRenderTypeFactory21 firstPersonRenderTypes = new LegacyRenderTypeFactory21("shaderlink_item_first_person_", true, MinecraftProgramVariant.ITEM_FIRST_PERSON);
     private final PoseStack poseStack = new PoseStack();
     private final ShaderPackState shaderPackState;
+    private final LegacyItemTextureSelector21 selector = new LegacyItemTextureSelector21();
     private final List<CapturedItems> capturedItems = new ArrayList<>();
     private volatile List<ScheduledRenderPass> passes = List.of();
 
@@ -43,22 +45,48 @@ public final class LegacyItemPipeline21 {
         renderTypes.clear();
         postCompositeRenderTypes.clear();
         firstPersonRenderTypes.clear();
+        selector.clear();
         passes = scheduler.schedule(pipelines.pipelines(), RenderPassType.ITEM);
     }
 
+    public void prepare(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers) {
+        List<ScheduledRenderPass> selectedPasses = passes.stream().filter(this::hasSelectors).toList();
+        if (selectedPasses.isEmpty()) return;
+        long unfilteredPassCount = passes.size() - selectedPasses.size();
+        List<SelectedItem> selectedItems = new ArrayList<>();
+        ListIterator<SubmitNodeStorage.ItemSubmit> items = submits.getItemSubmits().listIterator();
+        while (items.hasNext()) {
+            SubmitNodeStorage.ItemSubmit item = items.next();
+            List<net.minecraft.client.renderer.block.model.BakedQuad> remaining = new ArrayList<>();
+            for (net.minecraft.client.renderer.block.model.BakedQuad quad : item.quads()) {
+                List<ScheduledRenderPass> matching = passes.stream()
+                        .filter(scheduled -> !hasSelectors(scheduled) || selector.matches(quad, selectors(scheduled)))
+                        .toList();
+                if (matching.size() == unfilteredPassCount) {
+                    remaining.add(quad);
+                } else {
+                    selectedItems.add(new SelectedItem(withQuads(item, List.of(quad)), matching));
+                }
+            }
+            if (remaining.isEmpty()) items.remove();
+            else if (remaining.size() != item.quads().size()) items.set(withQuads(item, remaining));
+        }
+        if (selectedItems.isEmpty()) return;
+        if (shaderPackState.active()) {
+            capture(selectedItems);
+            return;
+        }
+        for (SelectedItem selected : selectedItems) {
+            for (ScheduledRenderPass scheduled : selected.passes()) render(selected.item(), scheduled, buffers, renderTypes);
+        }
+    }
+
     public void render(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers) {
-        List<ScheduledRenderPass> current = passes;
+        List<ScheduledRenderPass> current = passes.stream().filter(scheduled -> !hasSelectors(scheduled)).toList();
         if (current.isEmpty()) return;
         if (shaderPackState.active()) {
-            List<SubmitNodeStorage.ItemSubmit> items = List.copyOf(submits.getItemSubmits());
-            if (!items.isEmpty()) {
-                capturedItems.add(new CapturedItems(
-                        items,
-                        RenderSystem.getProjectionMatrixBuffer(),
-                        RenderSystem.getProjectionType(),
-                        new Matrix4f(RenderSystem.getModelViewMatrix())
-                ));
-            }
+            List<SelectedItem> items = submits.getItemSubmits().stream().map(item -> new SelectedItem(item, current)).toList();
+            if (!items.isEmpty()) capture(items);
             return;
         }
         for (SubmitNodeStorage.ItemSubmit item : submits.getItemSubmits()) {
@@ -80,9 +108,10 @@ public final class LegacyItemPipeline21 {
             for (CapturedItems capture : capturedItems) {
                 RenderSystem.setProjectionMatrix(capture.projection(), capture.projectionType());
                 RenderSystem.getModelViewMatrix().set(capture.modelView());
-                for (SubmitNodeStorage.ItemSubmit item : capture.items()) {
+                for (SelectedItem selected : capture.items()) {
+                    SubmitNodeStorage.ItemSubmit item = selected.item();
                     LegacyRenderTypeFactory21 factory = item.displayContext().firstPerson() ? firstPersonRenderTypes : postCompositeRenderTypes;
-                    for (ScheduledRenderPass scheduled : passes) render(item, scheduled, buffers, factory);
+                    for (ScheduledRenderPass scheduled : selected.passes()) render(item, scheduled, buffers, factory);
                 }
                 buffers.endBatch();
             }
@@ -99,6 +128,41 @@ public final class LegacyItemPipeline21 {
         renderTypes.clear();
         postCompositeRenderTypes.clear();
         firstPersonRenderTypes.clear();
+        selector.clear();
+    }
+
+    private void capture(List<SelectedItem> items) {
+        capturedItems.add(new CapturedItems(
+                items,
+                RenderSystem.getProjectionMatrixBuffer(),
+                RenderSystem.getProjectionType(),
+                new Matrix4f(RenderSystem.getModelViewMatrix())
+        ));
+    }
+
+    private boolean hasSelectors(ScheduledRenderPass scheduled) {
+        return !selectors(scheduled).isEmpty();
+    }
+
+    private List<me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker> selectors(ScheduledRenderPass scheduled) {
+        return scheduled.pass().prepared().definition().itemSelectors();
+    }
+
+    private SubmitNodeStorage.ItemSubmit withQuads(
+            SubmitNodeStorage.ItemSubmit item,
+            List<net.minecraft.client.renderer.block.model.BakedQuad> quads
+    ) {
+        return new SubmitNodeStorage.ItemSubmit(
+                item.pose(),
+                item.displayContext(),
+                item.lightCoords(),
+                item.overlayCoords(),
+                item.outlineColor(),
+                item.tintLayers(),
+                List.copyOf(quads),
+                item.renderType(),
+                item.foilType()
+        );
     }
 
     private void render(
@@ -116,7 +180,7 @@ public final class LegacyItemPipeline21 {
     }
 
     private record CapturedItems(
-            List<SubmitNodeStorage.ItemSubmit> items,
+            List<SelectedItem> items,
             GpuBufferSlice projection,
             ProjectionType projectionType,
             Matrix4f modelView
@@ -127,6 +191,14 @@ public final class LegacyItemPipeline21 {
             Objects.requireNonNull(projection, "projection");
             Objects.requireNonNull(projectionType, "projectionType");
             modelView = new Matrix4f(Objects.requireNonNull(modelView, "modelView"));
+        }
+    }
+
+    private record SelectedItem(SubmitNodeStorage.ItemSubmit item, List<ScheduledRenderPass> passes) {
+
+        private SelectedItem {
+            Objects.requireNonNull(item, "item");
+            passes = List.copyOf(Objects.requireNonNull(passes, "passes"));
         }
     }
 }

@@ -33,11 +33,14 @@ public final class MapPipelineRenderer {
             RenderType original,
             SubmitNodeCollector.CustomGeometryRenderer geometry
     ) {
-        collector.submitCustomGeometry(poseStack, original, geometry);
         List<ScheduledRenderPass> current = passes;
-        if (current.isEmpty()) return;
+        if (current.isEmpty()) {
+            collector.submitCustomGeometry(poseStack, original, geometry);
+            return;
+        }
         if (!executionPolicy.allows(RenderPassType.MAP)) {
             RenderCompatibilityDiagnostics.instance().skipped(RenderPassType.MAP, RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON);
+            collector.submitCustomGeometry(poseStack, original, geometry);
             return;
         }
         RenderCompatibilityDiagnostics.instance().executed(RenderPassType.MAP);

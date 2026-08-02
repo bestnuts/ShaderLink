@@ -107,6 +107,16 @@ class PipelineDefinitionsTest {
         ));
     }
 
+    @Test
+    void validatesTextureMarkerChannels() {
+        ItemTextureMarker marker = new ItemTextureMarker(0, 0, 0, 17, 20);
+
+        assertEquals(true, marker.matches(0x12000000));
+        assertEquals(false, marker.matches(0x10000000));
+        assertThrows(IllegalArgumentException.class, () -> new ItemTextureMarker(256, 0, 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new ItemTextureMarker(0, 0, 0, 20, 17));
+    }
+
     private RenderPass pass(String name) {
         return new RenderPassDefinition(
                 name,
