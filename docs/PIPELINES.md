@@ -44,12 +44,15 @@ ITEM passes may replace only models whose baked texture contains one of the decl
   "type": "item",
   "vertex": "example:shaderlink/shaders/core/item.vsh",
   "fragment": "example:shaderlink/shaders/core/item.fsh",
+  "mode": "replace",
   "selectors": [
     {"type": "texture_marker", "rgb": [0, 0, 0], "alpha": [17, 20]},
-    {"type": "texture_marker", "rgb": [255, 0, 0], "alpha": [1, 1]}
+    {"type": "position_y_below", "value": -1000.0}
   ]
 }
 ```
+
+ITEM `mode` is `overlay` by default. `replace` removes the original quad only when one of the selectors matches.
 
 렌더 상태는 pass의 `state`에서 선택적으로 지정하며 생략한 값은 타입별 기본값 사용...
 

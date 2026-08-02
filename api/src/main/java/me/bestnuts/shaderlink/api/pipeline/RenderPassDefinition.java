@@ -13,7 +13,8 @@ public record RenderPassDefinition(
         ShaderProgram program,
         BlendMode blendMode,
         RenderState renderState,
-        List<ItemTextureMarker> itemSelectors,
+        List<ItemSelector> itemSelectors,
+        ItemRenderMode itemRenderMode,
         int priority
 ) implements RenderPass {
 
@@ -32,6 +33,7 @@ public record RenderPassDefinition(
                 blendMode,
                 RenderState.defaults(type),
                 List.of(),
+                ItemRenderMode.OVERLAY,
                 priority
         );
     }
@@ -44,7 +46,7 @@ public record RenderPassDefinition(
             BlendMode blendMode,
             int priority
     ) {
-        this(name, type, worldStage, program, blendMode, RenderState.defaults(type), List.of(), priority);
+        this(name, type, worldStage, program, blendMode, RenderState.defaults(type), List.of(), ItemRenderMode.OVERLAY, priority);
     }
 
     public RenderPassDefinition(
@@ -56,7 +58,20 @@ public record RenderPassDefinition(
             RenderState renderState,
             int priority
     ) {
-        this(name, type, worldStage, program, blendMode, renderState, List.of(), priority);
+        this(name, type, worldStage, program, blendMode, renderState, List.of(), ItemRenderMode.OVERLAY, priority);
+    }
+
+    public RenderPassDefinition(
+            String name,
+            RenderPassType type,
+            Optional<WorldRenderStage> worldStage,
+            ShaderProgram program,
+            BlendMode blendMode,
+            RenderState renderState,
+            List<ItemSelector> itemSelectors,
+            int priority
+    ) {
+        this(name, type, worldStage, program, blendMode, renderState, itemSelectors, ItemRenderMode.OVERLAY, priority);
     }
 
     public RenderPassDefinition {
@@ -67,11 +82,15 @@ public record RenderPassDefinition(
         Objects.requireNonNull(blendMode, "blendMode");
         Objects.requireNonNull(renderState, "renderState");
         itemSelectors = List.copyOf(Objects.requireNonNull(itemSelectors, "itemSelectors"));
+        Objects.requireNonNull(itemRenderMode, "itemRenderMode");
         validateStage(type, worldStage);
         validateBlockLayers(type, renderState);
         validateDepthState(type, renderState);
         if (type != RenderPassType.ITEM && !itemSelectors.isEmpty()) {
             throw new IllegalArgumentException("item selectors are only supported for ITEM");
+        }
+        if (type != RenderPassType.ITEM && itemRenderMode != ItemRenderMode.OVERLAY) {
+            throw new IllegalArgumentException("item render mode is only supported for ITEM");
         }
     }
 

@@ -1,6 +1,6 @@
 package me.bestnuts.shaderlink.api.pipeline;
 
-public record ItemTextureMarker(int red, int green, int blue, int minAlpha, int maxAlpha) {
+public record ItemTextureMarker(int red, int green, int blue, int minAlpha, int maxAlpha) implements ItemSelector {
 
     public ItemTextureMarker {
         requireChannel(red, "red");

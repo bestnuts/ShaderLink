@@ -19,8 +19,12 @@ public interface RenderPass {
 
     RenderState renderState();
 
-    default List<ItemTextureMarker> itemSelectors() {
+    default List<ItemSelector> itemSelectors() {
         return List.of();
+    }
+
+    default ItemRenderMode itemRenderMode() {
+        return ItemRenderMode.OVERLAY;
     }
 
     int priority();

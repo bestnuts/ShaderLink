@@ -1,26 +1,43 @@
 package me.bestnuts.shaderlink.fabric.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
 import me.bestnuts.shaderlink.fabric.mixin.accessor.SpriteContentsAccessor;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-final class ItemTextureSelector {
+final class ItemSelectorMatcher {
 
-    private final Map<ItemTextureMarker, Map<BakedQuad, Boolean>> cache = new HashMap<>();
+    private final Map<ItemSelector, Map<BakedQuad, Boolean>> cache = new HashMap<>();
 
-    boolean matches(BakedQuad quad, List<ItemTextureMarker> markers) {
-        for (ItemTextureMarker marker : markers) {
-            if (cache.computeIfAbsent(marker, ignored -> new IdentityHashMap<>())
-                    .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker))) return true;
+    boolean matches(BakedQuad quad, PoseStack.Pose pose, List<ItemSelector> selectors) {
+        for (ItemSelector selector : selectors) {
+            if (matches(quad, pose, selector)) return true;
+        }
+        return false;
+    }
+
+    private boolean matches(BakedQuad quad, PoseStack.Pose pose, ItemSelector selector) {
+        if (selector instanceof ItemTextureMarker marker) {
+            return cache.computeIfAbsent(selector, ignored -> new IdentityHashMap<>())
+                    .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker));
+        }
+        ItemPositionYBelow position = (ItemPositionYBelow) selector;
+        Vector3f transformed = new Vector3f();
+        for (int vertex = 0; vertex < BakedQuad.VERTEX_COUNT; vertex++) {
+            pose.pose().transformPosition(quad.position(vertex), transformed);
+            if (transformed.y() < position.value()) return true;
         }
         return false;
     }

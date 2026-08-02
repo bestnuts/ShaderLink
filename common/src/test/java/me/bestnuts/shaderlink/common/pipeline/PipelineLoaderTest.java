@@ -9,6 +9,8 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
 import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import org.junit.jupiter.api.Test;
 
 import java.io.StringReader;
@@ -166,22 +168,23 @@ class PipelineLoaderTest {
     }
 
     @Test
-    void loadsMultipleItemTextureSelectors() {
+    void loadsItemSelectorsAndRenderMode() {
         ShaderPipelineDefinition pipeline = load(pass(
                 "item",
                 "example:main.vsh",
-                ",\"selectors\":["
+                ",\"mode\":\"replace\",\"selectors\":["
                         + "{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]},"
-                        + "{\"type\":\"texture_marker\",\"rgb\":[255,0,0],\"alpha\":[1,1]}]"
+                        + "{\"type\":\"position_y_below\",\"value\":-1000.0}]"
         ));
 
         assertEquals(
                 List.of(
                         new ItemTextureMarker(0, 0, 0, 17, 20),
-                        new ItemTextureMarker(255, 0, 0, 1, 1)
+                        new ItemPositionYBelow(-1000.0F)
                 ),
                 pipeline.passes().getFirst().itemSelectors()
         );
+        assertEquals(ItemRenderMode.REPLACE, pipeline.passes().getFirst().itemRenderMode());
         assertFailure(
                 pass("entity", "example:main.vsh", ",\"selectors\":[{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]}]"),
                 "$.passes[0]",

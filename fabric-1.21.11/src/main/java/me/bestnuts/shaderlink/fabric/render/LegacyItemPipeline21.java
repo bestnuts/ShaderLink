@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipelineRegistry;
 import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
@@ -31,7 +32,7 @@ public final class LegacyItemPipeline21 {
     private final LegacyRenderTypeFactory21 firstPersonRenderTypes = new LegacyRenderTypeFactory21("shaderlink_item_first_person_", true, MinecraftProgramVariant.ITEM_FIRST_PERSON);
     private final PoseStack poseStack = new PoseStack();
     private final ShaderPackState shaderPackState;
-    private final LegacyItemTextureSelector21 selector = new LegacyItemTextureSelector21();
+    private final LegacyItemSelector21 selector = new LegacyItemSelector21();
     private final List<CapturedItems> capturedItems = new ArrayList<>();
     private volatile List<ScheduledRenderPass> passes = List.of();
 
@@ -52,24 +53,21 @@ public final class LegacyItemPipeline21 {
     public void prepare(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers) {
         List<ScheduledRenderPass> selectedPasses = passes.stream().filter(this::hasSelectors).toList();
         if (selectedPasses.isEmpty()) return;
-        long unfilteredPassCount = passes.size() - selectedPasses.size();
+        List<ScheduledRenderPass> unfilteredPasses = passes.stream().filter(scheduled -> !hasSelectors(scheduled)).toList();
         List<SelectedItem> selectedItems = new ArrayList<>();
         ListIterator<SubmitNodeStorage.ItemSubmit> items = submits.getItemSubmits().listIterator();
         while (items.hasNext()) {
             SubmitNodeStorage.ItemSubmit item = items.next();
-            List<net.minecraft.client.renderer.block.model.BakedQuad> remaining = new ArrayList<>();
-            for (net.minecraft.client.renderer.block.model.BakedQuad quad : item.quads()) {
-                List<ScheduledRenderPass> matching = passes.stream()
-                        .filter(scheduled -> !hasSelectors(scheduled) || selector.matches(quad, selectors(scheduled)))
-                        .toList();
-                if (matching.size() == unfilteredPassCount) {
-                    remaining.add(quad);
-                } else {
-                    selectedItems.add(new SelectedItem(withQuads(item, List.of(quad)), matching));
-                }
-            }
-            if (remaining.isEmpty()) items.remove();
-            else if (remaining.size() != item.quads().size()) items.set(withQuads(item, remaining));
+            List<ScheduledRenderPass> matching = selectedPasses.stream()
+                    .filter(scheduled -> selector.matches(item.quads(), item.pose(), selectors(scheduled)))
+                    .toList();
+            if (matching.isEmpty()) continue;
+            boolean replaceOriginal = matching.stream().anyMatch(this::replacesOriginal);
+            List<ScheduledRenderPass> renderedPasses = replaceOriginal
+                    ? java.util.stream.Stream.concat(matching.stream(), unfilteredPasses.stream()).toList()
+                    : matching;
+            selectedItems.add(new SelectedItem(item, renderedPasses));
+            if (replaceOriginal) items.remove();
         }
         if (selectedItems.isEmpty()) return;
         if (shaderPackState.active()) {
@@ -144,7 +142,11 @@ public final class LegacyItemPipeline21 {
         return !selectors(scheduled).isEmpty();
     }
 
-    private List<me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker> selectors(ScheduledRenderPass scheduled) {
+    private boolean replacesOriginal(ScheduledRenderPass scheduled) {
+        return scheduled.pass().prepared().definition().itemRenderMode() == ItemRenderMode.REPLACE;
+    }
+
+    private List<me.bestnuts.shaderlink.api.pipeline.ItemSelector> selectors(ScheduledRenderPass scheduled) {
         return scheduled.pass().prepared().definition().itemSelectors();
     }
 

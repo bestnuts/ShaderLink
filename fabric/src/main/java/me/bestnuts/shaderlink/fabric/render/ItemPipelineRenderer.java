@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipelineRegistry;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -21,7 +22,7 @@ public final class ItemPipelineRenderer {
     private final GeometryRenderTypeFactory renderTypes = new GeometryRenderTypeFactory("shaderlink_item_");
     private final RenderPassExecutionPolicy executionPolicy;
     private final @Nullable ItemPostCompositeReplay postCompositeReplay;
-    private final ItemTextureSelector selector = new ItemTextureSelector();
+    private final ItemSelectorMatcher selector = new ItemSelectorMatcher();
     private volatile List<ScheduledRenderPass> passes = List.of();
 
     public ItemPipelineRenderer(CompiledPipelineRegistry pipelines) {
@@ -73,10 +74,10 @@ public final class ItemPipelineRenderer {
         ItemDisplayContext context = Objects.requireNonNull(displayContext, "displayContext");
         List<ScheduledRenderPass> matching = passes.stream()
                 .filter(scheduled -> scheduled.pass().prepared().definition().itemSelectors().isEmpty()
-                        || selector.matches(quad, scheduled.pass().prepared().definition().itemSelectors()))
+                        || selector.matches(quad, pose, scheduled.pass().prepared().definition().itemSelectors()))
                 .toList();
         boolean replaceOriginal = matching.stream()
-                .anyMatch(scheduled -> !scheduled.pass().prepared().definition().itemSelectors().isEmpty());
+                .anyMatch(scheduled -> scheduled.pass().prepared().definition().itemRenderMode() == ItemRenderMode.REPLACE);
         if (!matching.isEmpty() && executionPolicy.replaysItemAfterComposite(context)) {
             requirePostCompositeReplay().capture(
                     context,

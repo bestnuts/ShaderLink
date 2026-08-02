@@ -17,6 +17,9 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPassDefinition;
 import me.bestnuts.shaderlink.api.pipeline.RenderState;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
 import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
 import me.bestnuts.shaderlink.api.shader.ShaderProgramDefinition;
@@ -46,6 +49,7 @@ public final class PipelineLoader {
             "blend",
             "state",
             "selectors",
+            "mode",
             "priority"
     );
     private static final Set<String> STATE_FIELDS = Set.of(
@@ -119,34 +123,43 @@ public final class PipelineLoader {
         int priority = pass.has("priority")
                 ? integer(pass.get("priority"), path + ".priority", id)
                 : 0;
-        List<ItemTextureMarker> selectors = pass.has("selectors")
+        List<ItemSelector> selectors = pass.has("selectors")
                 ? itemSelectors(pass.get("selectors"), path + ".selectors", id)
                 : List.of();
+        ItemRenderMode itemRenderMode = pass.has("mode")
+                ? enumValue(ItemRenderMode.class, string(pass.get("mode"), path + ".mode", id), path + ".mode", id)
+                : ItemRenderMode.OVERLAY;
 
         try {
             ShaderProgramDefinition program = new ShaderProgramDefinition(
                     vertex,
                     fragment
             );
-            return new RenderPassDefinition(name, type, worldStage, program, blendMode, renderState, selectors, priority);
+            return new RenderPassDefinition(name, type, worldStage, program, blendMode, renderState, selectors, itemRenderMode, priority);
         } catch (NullPointerException | IllegalArgumentException exception) {
             throw failure(id, path, exception.getMessage(), exception);
         }
     }
 
-    private List<ItemTextureMarker> itemSelectors(JsonElement element, String path, String id) {
+    private List<ItemSelector> itemSelectors(JsonElement element, String path, String id) {
         JsonArray values = array(element, path, id);
         if (values.isEmpty()) throw failure(id, path, "must not be empty");
-        List<ItemTextureMarker> selectors = new ArrayList<>(values.size());
+        List<ItemSelector> selectors = new ArrayList<>(values.size());
         for (int index = 0; index < values.size(); index++) {
             String itemPath = path + "[" + index + "]";
             JsonObject selector = object(values.get(index), itemPath, id);
-            rejectUnknownFields(selector, Set.of("type", "rgb", "alpha"), itemPath, id);
             String type = string(required(selector, "type", itemPath, id), itemPath + ".type", id);
-            if (!type.equals("texture_marker")) throw failure(id, itemPath + ".type", "unsupported value: " + type);
-            int[] rgb = integers(required(selector, "rgb", itemPath, id), 3, itemPath + ".rgb", id);
-            int[] alpha = integers(required(selector, "alpha", itemPath, id), 2, itemPath + ".alpha", id);
-            selectors.add(new ItemTextureMarker(rgb[0], rgb[1], rgb[2], alpha[0], alpha[1]));
+            if (type.equals("texture_marker")) {
+                rejectUnknownFields(selector, Set.of("type", "rgb", "alpha"), itemPath, id);
+                int[] rgb = integers(required(selector, "rgb", itemPath, id), 3, itemPath + ".rgb", id);
+                int[] alpha = integers(required(selector, "alpha", itemPath, id), 2, itemPath + ".alpha", id);
+                selectors.add(new ItemTextureMarker(rgb[0], rgb[1], rgb[2], alpha[0], alpha[1]));
+            } else if (type.equals("position_y_below")) {
+                rejectUnknownFields(selector, Set.of("type", "value"), itemPath, id);
+                selectors.add(new ItemPositionYBelow(number(required(selector, "value", itemPath, id), itemPath + ".value", id)));
+            } else {
+                throw failure(id, itemPath + ".type", "unsupported value: " + type);
+            }
         }
         return List.copyOf(selectors);
     }
@@ -277,6 +290,15 @@ public final class PipelineLoader {
         } catch (NumberFormatException exception) {
             throw failure(id, path, "integer is out of range", exception);
         }
+    }
+
+    private float number(JsonElement element, String path, String id) {
+        if (element == null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
+            throw failure(id, path, "expected number");
+        }
+        float value = element.getAsFloat();
+        if (!Float.isFinite(value)) throw failure(id, path, "number must be finite");
+        return value;
     }
 
     private boolean bool(JsonElement element, String path, String id) {
