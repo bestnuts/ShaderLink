@@ -5,6 +5,7 @@ import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderSetupAccessor;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyRenderTypeAccessor;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacyTextureBindingAccessor;
+import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import org.jspecify.annotations.Nullable;
@@ -18,10 +19,16 @@ import java.util.Optional;
 final class LegacyRenderTypeFactory21 {
 
     private final String namePrefix;
+    private final boolean mainTarget;
     private final Map<CompiledRenderPass, Map<RenderType, Optional<RenderType>>> cache = new IdentityHashMap<>();
 
     LegacyRenderTypeFactory21(String namePrefix) {
+        this(namePrefix, false);
+    }
+
+    LegacyRenderTypeFactory21(String namePrefix, boolean mainTarget) {
         this.namePrefix = Objects.requireNonNull(namePrefix, "namePrefix");
+        this.mainTarget = mainTarget;
     }
 
     @Nullable RenderType resolve(CompiledRenderPass pass, RenderType original) {
@@ -51,7 +58,7 @@ final class LegacyRenderTypeFactory21 {
         if (state.shaderlink$sortOnUpload()) builder.sortOnUpload();
         RenderSetup setup = builder
                 .setLayeringTransform(state.shaderlink$layeringTransform())
-                .setOutputTarget(state.shaderlink$outputTarget())
+                .setOutputTarget(mainTarget ? OutputTarget.MAIN_TARGET : state.shaderlink$outputTarget())
                 .setTextureTransform(state.shaderlink$textureTransform())
                 .createRenderSetup();
         return RenderType.create(namePrefix + pass.prepared().definition().name(), setup);

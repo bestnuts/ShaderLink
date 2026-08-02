@@ -23,6 +23,16 @@ public final class LegacyItemBridge21 {
         if (current != null) current.render(submits, buffers);
     }
 
+    public static void beginFrame() {
+        LegacyItemPipeline21 current = renderer;
+        if (current != null) current.beginFrame();
+    }
+
+    public static void renderAfterComposite() {
+        LegacyItemPipeline21 current = renderer;
+        if (current != null) current.renderAfterComposite();
+    }
+
     public static synchronized void uninstall(LegacyItemPipeline21 value) {
         if (renderer == value) renderer = null;
     }

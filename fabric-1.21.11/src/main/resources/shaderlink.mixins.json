@@ -4,6 +4,7 @@
   "client": [
     "LegacyGameRendererMixin21",
     "LegacyRenderPassMixin21",
+    "LegacyRenderTypeDrawMixin21",
     "LegacyEntityMixin21",
     "LegacyItemMixin21",
     "LegacyChunkMixin21",

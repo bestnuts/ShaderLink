@@ -20,6 +20,7 @@ import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 import me.bestnuts.shaderlink.common.backend.RenderBackend;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftGeometryUniformBindings;
+import me.bestnuts.shaderlink.fabric.compat.IrisPipelineBypass21;
 import net.minecraft.resources.Identifier;
 
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,7 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
             MinecraftRuntimeShader fragment = MinecraftRuntimeShader.create(ShaderType.FRAGMENT, pass.program().fragmentSource().content(), generation);
             GpuDevice device = RenderSystem.getDevice();
             RenderPipeline pipeline = pipeline(pass, vertex.identifier(), fragment.identifier());
-            CompiledRenderPipeline compiled = device.precompilePipeline(pipeline, shaderSource(vertex, fragment));
+            CompiledRenderPipeline compiled = IrisPipelineBypass21.call(pipeline, () -> device.precompilePipeline(pipeline, shaderSource(vertex, fragment)));
             if (!compiled.isValid()) {
                 String diagnostics = String.join(System.lineSeparator(), device.getLastDebugMessages());
                 throw new IllegalStateException(diagnostics.isBlank() ? "GPU pipeline compilation failed" : diagnostics);
