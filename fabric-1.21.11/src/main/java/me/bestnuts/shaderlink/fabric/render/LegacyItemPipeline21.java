@@ -53,6 +53,7 @@ public final class LegacyItemPipeline21 {
     public void prepare(SubmitNodeCollection submits, MultiBufferSource.BufferSource buffers) {
         List<ScheduledRenderPass> selectedPasses = passes.stream().filter(this::hasSelectors).toList();
         if (selectedPasses.isEmpty()) return;
+        if (shaderPackState.active() && RenderSystem.getProjectionType() != ProjectionType.PERSPECTIVE) return;
         List<ScheduledRenderPass> unfilteredPasses = passes.stream().filter(scheduled -> !hasSelectors(scheduled)).toList();
         List<SelectedItem> selectedItems = new ArrayList<>();
         ListIterator<SubmitNodeStorage.ItemSubmit> items = submits.getItemSubmits().listIterator();
