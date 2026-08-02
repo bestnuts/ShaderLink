@@ -1,0 +1,18 @@
+{
+  "passes": [
+    {
+      "name": "block_outline_tint",
+      "type": "line",
+      "vertex": "shaderlink_example:shaderlink/shaders/core/line.vsh",
+      "fragment": "shaderlink_example:shaderlink/shaders/examples/line_tint.fsh",
+      "blend": "alpha",
+      "state": {
+        "depth_test": "greater_equal",
+        "depth_write": false,
+        "cull": false,
+        "color_write": "rgba"
+      },
+      "priority": 0
+    }
+  ]
+}

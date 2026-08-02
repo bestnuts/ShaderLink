@@ -100,7 +100,7 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
                 .withVertexShader(vertexShader)
                 .withFragmentShader(fragmentShader)
                 .withCull(pass.definition().renderState().cull())
-                .withVertexFormat(vertexFormat(type), type == RenderPassType.FULLSCREEN ? VertexFormat.Mode.TRIANGLES : VertexFormat.Mode.QUADS)
+                .withVertexFormat(vertexFormat(type), primitiveMode(type))
                 .withDepthTestFunction(depthTest(pass.definition().renderState().depthTest()))
                 .withDepthWrite(pass.definition().renderState().depthWrite());
         BlendFunction blend = blend(pass.definition().blendMode());
@@ -118,9 +118,16 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
             case BLOCK, TERRAIN -> DefaultVertexFormat.BLOCK;
             case ENTITY, ITEM -> DefaultVertexFormat.NEW_ENTITY;
             case PARTICLE -> DefaultVertexFormat.PARTICLE;
+            case LINE -> DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH;
             case FULLSCREEN, SKY, STARS, CLOUDS -> DefaultVertexFormat.EMPTY;
             case GUI, GUI_TEXTURED, TEXT -> DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
         };
+    }
+
+    private VertexFormat.Mode primitiveMode(RenderPassType type) {
+        if (type == RenderPassType.FULLSCREEN) return VertexFormat.Mode.TRIANGLES;
+        if (type == RenderPassType.LINE) return VertexFormat.Mode.LINES;
+        return VertexFormat.Mode.QUADS;
     }
 
     private DepthTestFunction depthTest(DepthTest depthTest) {

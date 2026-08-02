@@ -16,6 +16,7 @@ public enum RenderPassType {
     ENTITY(RenderExecutionKind.GEOMETRY),
     ITEM(RenderExecutionKind.GEOMETRY),
     PARTICLE(RenderExecutionKind.GEOMETRY),
+    LINE(RenderExecutionKind.GEOMETRY),
     SKY(RenderExecutionKind.WORLD_STAGE, WorldRenderStage.AFTER_SKY),
     STARS(RenderExecutionKind.WORLD_STAGE, WorldRenderStage.AFTER_SKY),
     CLOUDS(RenderExecutionKind.WORLD_STAGE, WorldRenderStage.WORLD_END),

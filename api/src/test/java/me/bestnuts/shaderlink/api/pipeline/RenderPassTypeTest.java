@@ -16,6 +16,7 @@ class RenderPassTypeTest {
         assertEquals(RenderExecutionKind.GEOMETRY, RenderPassType.ENTITY.executionKind());
         assertEquals(RenderExecutionKind.GEOMETRY, RenderPassType.ITEM.executionKind());
         assertEquals(RenderExecutionKind.GEOMETRY, RenderPassType.PARTICLE.executionKind());
+        assertEquals(RenderExecutionKind.GEOMETRY, RenderPassType.LINE.executionKind());
         assertEquals(RenderExecutionKind.UI, RenderPassType.GUI.executionKind());
         assertEquals(RenderExecutionKind.UI, RenderPassType.GUI_TEXTURED.executionKind());
         assertEquals(RenderExecutionKind.UI, RenderPassType.TEXT.executionKind());

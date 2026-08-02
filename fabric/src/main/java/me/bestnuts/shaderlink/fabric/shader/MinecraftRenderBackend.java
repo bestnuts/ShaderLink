@@ -36,6 +36,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
     private final BlockShaderBindingPolicy blockBindings;
     private final ItemShaderBindingPolicy itemBindings;
     private final ParticleShaderBindingPolicy particleBindings;
+    private final LineShaderBindingPolicy lineBindings;
     private final GuiShaderBindingPolicy guiBindings;
     private final GuiTexturedShaderBindingPolicy guiTexturedBindings;
     private final TextShaderBindingPolicy textBindings;
@@ -49,6 +50,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
         this.blockBindings = new BlockShaderBindingPolicy(geometryUniforms::supports);
         this.itemBindings = new ItemShaderBindingPolicy(geometryUniforms::supports);
         this.particleBindings = new ParticleShaderBindingPolicy(geometryUniforms::supports);
+        this.lineBindings = new LineShaderBindingPolicy(geometryUniforms::supports);
         this.guiBindings = new GuiShaderBindingPolicy(geometryUniforms::supports);
         this.guiTexturedBindings = new GuiTexturedShaderBindingPolicy(geometryUniforms::supports);
         this.textBindings = new TextShaderBindingPolicy(geometryUniforms::supports);
@@ -67,6 +69,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
             itemBindings.validate(pass);
         } else if (pass.definition().type() == RenderPassType.PARTICLE) {
             particleBindings.validate(pass);
+        } else if (pass.definition().type() == RenderPassType.LINE) {
+            lineBindings.validate(pass);
         } else if (pass.definition().type() == RenderPassType.GUI) {
             guiBindings.validate(pass);
         } else if (pass.definition().type() == RenderPassType.GUI_TEXTURED) {
@@ -194,6 +198,14 @@ public final class MinecraftRenderBackend implements RenderBackend {
                     .withPrimitiveTopology(PrimitiveTopology.QUADS)
                     .withDepthStencilState(depthStencil.geometry(
                             RenderPassType.PARTICLE,
+                            state.depthTest(),
+                            state.depthWrite()
+                    ));
+        } else if (pass.definition().type() == RenderPassType.LINE) {
+            builder.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+                    .withPrimitiveTopology(PrimitiveTopology.LINES)
+                    .withDepthStencilState(depthStencil.geometry(
+                            RenderPassType.LINE,
                             state.depthTest(),
                             state.depthWrite()
                     ));

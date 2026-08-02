@@ -42,7 +42,8 @@ public final class PipelineResources21 {
                                 me.bestnuts.shaderlink.api.pipeline.RenderPassType.FULLSCREEN,
                                 me.bestnuts.shaderlink.api.pipeline.RenderPassType.BLOCK,
                                 me.bestnuts.shaderlink.api.pipeline.RenderPassType.ENTITY,
-                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.ITEM
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.ITEM,
+                                me.bestnuts.shaderlink.api.pipeline.RenderPassType.LINE
                         )),
                         registry,
                         preparedRegistry,

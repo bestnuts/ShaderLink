@@ -21,6 +21,7 @@ import me.bestnuts.shaderlink.fabric.render.ItemPipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.ParticlePipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.GuiPipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.TextPipelineRenderer;
+import me.bestnuts.shaderlink.fabric.render.LinePipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.FullscreenPipelineExecutor;
 import me.bestnuts.shaderlink.fabric.render.PipelineFrameRenderer;
 import me.bestnuts.shaderlink.fabric.render.RenderPassExecutorRegistry;
@@ -31,6 +32,7 @@ import me.bestnuts.shaderlink.fabric.render.ShaderLinkItemRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkParticleRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkGuiRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.ShaderLinkTextRenderBridge;
+import me.bestnuts.shaderlink.fabric.render.ShaderLinkLineRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.RenderCompatibilityDiagnostics;
 import me.bestnuts.shaderlink.fabric.render.RenderPassExecutionPolicy;
 import me.bestnuts.shaderlink.fabric.render.PostCompositeGeometryRenderer;
@@ -100,6 +102,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final GuiPipelineRenderer guiRenderer = new GuiPipelineRenderer(compiledPipelineRegistry);
     private final TextPipelineRenderer textRenderer = new TextPipelineRenderer(compiledPipelineRegistry);
+    private final LinePipelineRenderer lineRenderer = new LinePipelineRenderer(compiledPipelineRegistry, executionPolicy);
     private final ShaderRuntime runtime = new ShaderRuntimeImpl(
             pipelineRegistry,
             uniformRegistry,
@@ -121,6 +124,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
         ShaderLinkParticleRenderBridge.install(particleRenderer);
         ShaderLinkGuiRenderBridge.install(guiRenderer);
         ShaderLinkTextRenderBridge.install(textRenderer);
+        ShaderLinkLineRenderBridge.install(lineRenderer);
         FabricLevelRenderAdapter.register();
         PipelineResources.register(
                 pipelineRegistry,
@@ -141,12 +145,14 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
         ShaderLinkParticleRenderBridge.uninstall(particleRenderer);
         ShaderLinkGuiRenderBridge.uninstall(guiRenderer);
         ShaderLinkTextRenderBridge.uninstall(textRenderer);
+        ShaderLinkLineRenderBridge.uninstall(lineRenderer);
         entityRenderer.reset();
         blockRenderer.reset();
         itemRenderer.reset();
         particleRenderer.reset();
         guiRenderer.reset();
         textRenderer.reset();
+        lineRenderer.reset();
         RuntimeException failure = null;
 
         try {
@@ -202,6 +208,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
         particleRenderer.refresh();
         guiRenderer.refresh();
         textRenderer.refresh();
+        lineRenderer.refresh();
         RenderCompatibilityDiagnostics.instance().refresh(compiledPipelineRegistry.pipelines());
     }
 }
