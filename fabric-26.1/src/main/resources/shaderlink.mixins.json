@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "me.bestnuts.shaderlink.fabric",
-  "client": ["v26_1.mixin.GameRendererMixin26"],
+  "package": "me.bestnuts.shaderlink.fabric.v26_1.mixin",
+  "client": ["GameRendererMixin26"],
   "injectors": {"defaultRequire": 1}
 }
