@@ -38,6 +38,6 @@ abstract class ItemFeatureRendererMixin {
                 quadInstance,
                 invoker::shaderlink$getVertexBuilder
         );
-        if (!replaced) original.putBakedQuad(pose, quad, quadInstance);
+        if (!replaced) invoker.shaderlink$getVertexBuilder(quad.materialInfo().itemRenderType()).putBakedQuad(pose, quad, quadInstance);
     }
 }
