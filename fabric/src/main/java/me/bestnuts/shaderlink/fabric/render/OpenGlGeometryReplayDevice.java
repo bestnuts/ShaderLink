@@ -1,6 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
@@ -23,6 +24,7 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
     private int vertexBuffer;
     private int indexBuffer;
     private int indexCapacity;
+    private boolean lineIndices;
     private int highestAttributeLocation = -1;
     private boolean closed;
 
@@ -43,7 +45,7 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             return;
         }
         if (vertexCount % 4 != 0) {
-            throw new IllegalArgumentException("entity replay vertex count must be divisible by four");
+            throw new IllegalArgumentException("geometry replay vertex count must be divisible by four");
         }
 
         OpenGlRuntimeProgram program = programs.resolve(renderPass);
@@ -66,7 +68,7 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             OpenGlRuntimeBindings.bindTextures(program.samplers(), bindings.textures());
             OpenGlRuntimeBindings.bindUniformBlocks(program.uniformBlocks(), bindings.uniformBlocks());
             int indexCount = vertexCount / 4 * 6;
-            ensureIndices(vertexCount);
+            ensureIndices(vertexCount, drawState.primitiveTopology() == PrimitiveTopology.LINES);
             GL11.glDrawElements(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, 0L);
         } finally {
             state.restore();
@@ -88,24 +90,30 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
     }
 
-    private void ensureIndices(int vertexCount) {
-        if (vertexCount <= indexCapacity) {
+    private void ensureIndices(int vertexCount, boolean lines) {
+        if (vertexCount <= indexCapacity && lineIndices == lines) {
             return;
         }
-        int capacity = Math.max(vertexCount, Math.max(256, indexCapacity * 2));
+        int capacity = Math.max(vertexCount, Math.max(256, vertexCount > indexCapacity ? indexCapacity * 2 : indexCapacity));
         capacity = (capacity + 3) / 4 * 4;
         IntBuffer indices = MemoryUtil.memAllocInt(capacity / 4 * 6);
         try {
-            for (int vertex = 0; vertex < capacity; vertex += 4) {
-                indices.put(vertex).put(vertex + 1).put(vertex + 2);
-                indices.put(vertex + 2).put(vertex + 3).put(vertex);
-            }
+            writeIndices(indices, capacity, lines);
             indices.flip();
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
             GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, indices, GL15.GL_STATIC_DRAW);
             indexCapacity = capacity;
+            lineIndices = lines;
         } finally {
             MemoryUtil.memFree(indices);
+        }
+    }
+
+    static void writeIndices(IntBuffer indices, int vertexCount, boolean lines) {
+        for (int vertex = 0; vertex < vertexCount; vertex += 4) {
+            indices.put(vertex).put(vertex + 1).put(vertex + 2);
+            if (lines) indices.put(vertex + 3).put(vertex + 2).put(vertex + 1);
+            else indices.put(vertex + 2).put(vertex + 3).put(vertex);
         }
     }
 

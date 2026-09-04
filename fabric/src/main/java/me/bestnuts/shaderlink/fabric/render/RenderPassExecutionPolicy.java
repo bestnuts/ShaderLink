@@ -43,7 +43,7 @@ public final class RenderPassExecutionPolicy {
 
     public boolean replaysAfterComposite(RenderPassType type) {
         RenderPassType passType = Objects.requireNonNull(type, "type");
-        return shaderPackState.active() && passType == RenderPassType.ENTITY;
+        return shaderPackState.active() && (passType == RenderPassType.ENTITY || passType == RenderPassType.LINE);
     }
 
     public boolean allowsItem(ItemDisplayContext context) {

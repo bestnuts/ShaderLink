@@ -9,6 +9,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public final class LinePipelineRenderer {
 
@@ -16,11 +17,17 @@ public final class LinePipelineRenderer {
     private final RenderPassScheduler scheduler = new RenderPassScheduler();
     private final GeometryRenderTypeFactory renderTypes = new GeometryRenderTypeFactory("shaderlink_line_");
     private final RenderPassExecutionPolicy executionPolicy;
+    private final @Nullable PostCompositeGeometryRenderer replay;
     private volatile List<ScheduledRenderPass> passes = List.of();
 
     public LinePipelineRenderer(CompiledPipelineRegistry pipelines, RenderPassExecutionPolicy executionPolicy) {
+        this(pipelines, executionPolicy, null);
+    }
+
+    public LinePipelineRenderer(CompiledPipelineRegistry pipelines, RenderPassExecutionPolicy executionPolicy, @Nullable PostCompositeGeometryRenderer replay) {
         this.pipelines = Objects.requireNonNull(pipelines, "pipelines");
         this.executionPolicy = Objects.requireNonNull(executionPolicy, "executionPolicy");
+        this.replay = replay;
     }
 
     public void refresh() {
@@ -39,6 +46,19 @@ public final class LinePipelineRenderer {
     ) {
         List<ScheduledRenderPass> current = passes;
         if (current.isEmpty()) {
+            collector.submitShapeOutline(poseStack, shape, original, color, lineWidth, highPriority);
+            return;
+        }
+        if (executionPolicy.replaysAfterComposite(RenderPassType.LINE) && replay != null) {
+            if (replay.available()) {
+                try {
+                    replay.add(LineMeshCapture.capture(poseStack.last(), shape, original, color, lineWidth, current.stream().map(ScheduledRenderPass::pass).toList()));
+                    RenderCompatibilityDiagnostics.instance().executed(RenderPassType.LINE);
+                    return;
+                } catch (RuntimeException exception) {
+                    replay.disable("line", exception);
+                }
+            }
             collector.submitShapeOutline(poseStack, shape, original, color, lineWidth, highPriority);
             return;
         }

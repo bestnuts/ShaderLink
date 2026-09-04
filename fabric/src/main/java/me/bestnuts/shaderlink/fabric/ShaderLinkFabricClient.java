@@ -104,7 +104,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final GuiPipelineRenderer guiRenderer = new GuiPipelineRenderer(compiledPipelineRegistry);
     private final TextPipelineRenderer textRenderer = new TextPipelineRenderer(compiledPipelineRegistry);
-    private final LinePipelineRenderer lineRenderer = new LinePipelineRenderer(compiledPipelineRegistry, executionPolicy);
+    private final LinePipelineRenderer lineRenderer = new LinePipelineRenderer(compiledPipelineRegistry, executionPolicy, postCompositeGeometryRenderer);
     private final MapPipelineRenderer mapRenderer = new MapPipelineRenderer(compiledPipelineRegistry, executionPolicy);
     private final ShaderRuntime runtime = new ShaderRuntimeImpl(
             pipelineRegistry,

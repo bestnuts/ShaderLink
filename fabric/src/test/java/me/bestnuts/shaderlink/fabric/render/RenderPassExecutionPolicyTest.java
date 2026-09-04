@@ -35,6 +35,8 @@ class RenderPassExecutionPolicyTest {
         assertFalse(policy.allows(RenderPassType.BLOCK));
         assertFalse(policy.allows(RenderPassType.ENTITY));
         assertTrue(policy.replaysAfterComposite(RenderPassType.ENTITY));
+        assertTrue(policy.replaysAfterComposite(RenderPassType.LINE));
+        assertFalse(policy.allows(RenderPassType.LINE));
         assertFalse(policy.replaysAfterComposite(RenderPassType.BLOCK));
         assertFalse(policy.replaysAfterComposite(RenderPassType.ITEM));
         assertFalse(policy.replaysAfterComposite(RenderPassType.PARTICLE));
