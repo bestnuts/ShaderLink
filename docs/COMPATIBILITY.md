@@ -1,10 +1,33 @@
-# Compatibility validation
+# 호환성과 검증
 
-## Purpose
+타입 등록, 훅 실행, 정상 화면 출력은 서로 다른 검증 단계입니다. observed/executed 로그나 빌드 성공만으로 셰이더팩 호환을 판정하지 않습니다.
 
-Validate that ShaderLink reaches each render path without crashes, skipped bindings, graphics API errors, or renderer-specific hooks...
+## 26.2 실행 정책
 
-## Profiles
+| 대상 | 외부 셰이더팩 OFF | 외부 셰이더팩 ON |
+| --- | --- | --- |
+| fullscreen | 화면 패스 | 독립 합성 후 패스 |
+| entity 모델 | 모델 추가 제출 | geometry 캡처·재생 |
+| item | 직접 제출 또는 최적화 배치 | GUI 직접 경로, world item 재생 |
+| line | outline 대체 | 캡처·재생 구현, 시각 검증 대기 |
+| map | 지도 geometry 대체 | 커스텀 생략, 원본 유지 |
+| block, particle | 지원 훅에 연결 | 커스텀 생략 |
+| terrain, sky, stars, clouds | 월드 단계 화면 처리 | 커스텀 생략 |
+| gui, gui_textured, text | 지원 UI/글리프 경로 | 지원 경로 유지 |
+
+Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처가 없을 수 있습니다. 모든 geometry를 지원한다고 해석하지 않습니다. entity 부속 요소와 foil도 모델 재생에 자동 포함되지 않습니다.
+
+이 표를 1.21.11이나 26.1에 그대로 적용하지 않습니다. [VERSIONS](VERSIONS.md), [MAP](MAPS.md), [LINE](LINES.md)을 함께 참고합니다.
+
+## 유지보수 경계
+
+셰이더팩 합성 뒤 재생한 모델은 원래 셰이더팩의 재질·반사·그림자 처리를 자동 승계하지 않습니다. 일반 아이템을 보존하려면 ITEM 선택자를 좁혀야 합니다.
+
+현재 Iris 연동에는 공개 상태 조회뿐 아니라 depth 취득용 reflection/호환 Mixin과 1.21.11 bypass가 존재합니다. Iris 내부 구조 변경은 재검증 대상입니다. Vulkan은 지원·검증되지 않았습니다.
+
+## 재현 가능한 확인 절차
+
+26.2 예제 실행 프로필:
 
 ```powershell
 .\gradlew.bat :example:runClient
@@ -12,71 +35,24 @@ Validate that ShaderLink reaches each render path without crashes, skipped bindi
 .\gradlew.bat "-Pshaderlink.compat=iris" :example:runClient
 ```
 
-`shaderlink.compat` accepts `vanilla`, `sodium`, or `iris`. The default is `vanilla`. The Iris profile also includes Sodium because Iris requires it.
+Iris 프로필은 Sodium도 포함합니다. 셰이더팩 OFF와 ON은 각각 확인합니다. 다른 버전은 해당 배포 JAR와 일치하는 Fabric API로 별도 실행합니다.
 
-## Validation flow
+1. Minecraft, 모드 JAR/커밋, Iris/Sodium, 셰이더팩, 리팩과 팩 우선순위를 기록합니다.
+2. 시작 → 팩 로딩 → 월드 진입 → 대상 렌더를 확인합니다.
+3. ITEM은 GUI, ground, fixed, 양손 1인칭, 3인칭을 구분합니다.
+4. MAP/LINE은 원본 중복, 가림, 화면 이동과 두께를 확인합니다.
+5. F3+T와 창 크기 변경, 셰이더팩 전환을 확인합니다.
+6. 의도적인 JSON/GLSL 오류 후 이전 정상 pipeline 유지 여부를 확인합니다.
+7. 로그의 준비/컴파일/실행 실패와 GPU 오류를 화면 결과와 함께 판정합니다.
 
-```text
-Dependency resolution
--> client startup
--> resource reload and GPU compilation
--> menu GUI, textured GUI, and text
--> world terrain, block, sky, and fullscreen stages
--> entity, item, and particle geometry
--> reload and window resize
--> skipped, failed, Iris, and OpenGL diagnostics
--> visual verification
-```
+리팩 로딩 성공은 모든 pass 실행 성공을 뜻하지 않습니다. skipped는 정책상 생략일 수 있고, 이전 버전 유지 로그는 새로운 셰이더가 반영되지 않았다는 뜻일 수 있습니다.
 
-An `observed` diagnostic only proves that ShaderLink reached an execution path. A profile passes only when the full run also has no renderer or graphics API error and the output is visually valid.
+## 성능 비교
 
-## Reference environment
+같은 월드·시점·해상도·렌더 거리·모델 수·셰이더팩 설정을 유지합니다. 워밍업 후 프레임 시간 중앙값과 상위 지연, CPU/GPU 소요, draw 수를 비교합니다. 모델이 없는 장면과 200개 이상 element를 가진 모델 장면을 분리합니다. 평균 FPS만으로 버퍼 업로드와 반복 캡처 비용을 판단하지 않습니다.
 
-- Minecraft 26.2...
-- Fabric Loader 0.19.3...
-- Fabric API 0.152.1+26.2...
-- Sodium 0.9.1+mc26.2...
-- Iris 1.11.2+mc26.2...
-- BSL 10.1.3...
-- Java 25...
-- Windows 11...
-- NVIDIA GeForce RTX 5070, OpenGL 3.3.0 NVIDIA 591.44...
+## 과거 기록
 
-## Result
+이전 문서에는 26.2 Vanilla/Sodium/Iris OFF 프로필 통과와 BSL 10.1.3 환경의 제한된 재생 통과가 기록되어 있습니다. BSL 위 피해량 비례 smoke는 사용자 시각 확인이 있었고 geometry 훅 실행 기록도 있었습니다.
 
-| Profile | Result | Render paths | Diagnostics |
-| --- | --- | --- | --- |
-| Vanilla | Pass | Nine paths observed; particle stimulus omitted in this run | No ShaderLink skip or failure |
-| Sodium | Pass | All ten paths observed | No ShaderLink skip or failure |
-| Iris, shader pack disabled | Pass | All ten paths observed | No ShaderLink skip or failure |
-| Iris + BSL 10.1.3, before fallback | Fail | All ten hooks observed | Six unknown runtime pipelines and repeated `GL_INVALID_OPERATION` |
-| Iris + BSL 10.1.3, post-composite fallback | Pass with reduced features | Fullscreen, entity model replay, world item replay, GUI, textured GUI, text, and GUI item paths remain active; other world geometry and world-stage paths are skipped | Damage-responsive smoke was visually confirmed; geometry replay executed without unknown runtime pipeline, graphics API error, or ShaderLink failure |
-
-The active BSL run reached every ShaderLink hook, but this is not compatibility. Iris reported ShaderLink's generated `RenderPipeline` instances as missing from its override list. The run then produced graphics API errors every frame and was terminated.
-
-The fallback uses the public `IrisApi.isShaderPackInUse()` state. It routes fullscreen passes, captured entity model meshes, and captured world item quads through ShaderLink's independent OpenGL post-composite devices while keeping UI passes and `ItemDisplayContext.GUI` active. World-stage, block, particle, and non-model entity submissions remain blocked. Item contexts are diagnosed independently as `GUI`, `GROUND`, `FIXED`, first-person, or third-person paths.
-
-The BSL result is composited first, captured entity and item geometry is replayed against the main color and depth attachments in capture order, and fullscreen passes run afterward. The damage-responsive smoke example was visually confirmed over BSL. Block, particle, leash, flame, shadow, name-tag, and ShaderLink-controlled foil replay remain later tasks.
-
-## Boundary
-
-Iris documents that arbitrary custom shaders cannot generally be merged with a shader pack's programs. `IrisApi.assignPipeline` can classify a Minecraft pipeline as an Iris program, but that allows the shader pack program to replace the custom program and does not preserve ShaderLink shader behavior.
-
-ShaderLink does not patch Iris internals or depend on a shader-pack-specific program. An active shader pack selects independent post-composite backends for fullscreen passes and ordered entity/item geometry replay. Unsupported geometry and world-stage passes remain isolated until their delayed replay implementations exist...
-
-## Release gate
-
-- Vanilla profile starts, enters a world, reloads, and exits cleanly...
-- Sodium profile observes all scheduled paths without skip or graphics errors...
-- Iris-disabled profile behaves like Sodium...
-- Iris-active profile must execute fullscreen, entity model replay, world item replay, and UI paths while skipping unsupported world geometry and world-stage pipelines...
-- F3+T reload and window resize must recreate cached programs and render targets without graphics errors...
-- Any supported active-pack path must be visually checked independently of execution diagnostics...
-- Vulkan remains untested and unsupported...
-
-## Sources
-
-- https://modrinth.com/mod/sodium
-- https://modrinth.com/mod/iris/versions
-- https://modrinth.com/shader/bsl-shaders
-- https://github.com/IrisShaders/Iris/blob/trunk/docs/development/compatibility/core-shaders.md
+그 결과는 현재 ITEM 선택자·LINE 변경본이나 모든 버전에 대한 재검증 결과가 아닙니다. 최근 수정의 검증 수준은 [STATUS](STATUS.md)에 따로 기록합니다.

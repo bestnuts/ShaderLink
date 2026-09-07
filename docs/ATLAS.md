@@ -1,20 +1,10 @@
-# Atlas Texture Contract
+# 텍스처와 UV
 
-## 목적
+Geometry의 Sampler0은 원본 렌더 타입의 텍스처입니다. 블록·아이템처럼 atlas일 수도 있고, 엔티티의 개별 텍스처나 지도의 동적 텍스처일 수도 있습니다. Screen-space의 Sampler0은 화면 color이므로 구분해야 합니다.
 
-Minecraft Core Shader와 같은 정규화 UV 및 전체 텍스처 크기 계약 유지...
+정점 입력 UV0과 이를 전달한 varying은 원본 정규화 좌표를 사용합니다. texCoord0이라는 varying 이름 자체를 런타임이 생성하지는 않으며 vsh/fsh에서 맞춰 선언합니다.
 
-## 기본 계약
-
-향후 `entity`, `block`, `item`, `particle` geometry pass는 원본 텍스처를 `Sampler0`, 원본 정규화 UV를 `texCoord0`으로 제공...
-
-`textureSize(Sampler0, 0)`은 현재 바인딩된 텍스처 또는 아틀라스 전체 크기...
-
-블록 아틀라스에서는 UV가 특정 스프라이트 내부로 격리되지 않으며 다른 스프라이트 영역 접근 허용...
-
-엔티티의 개별 텍스처도 같은 계산 규칙 사용...
-
-## 공용 Include
+## 전체 텍스처 접근
 
 ```glsl
 #moj_import <shaderlink:atlas.glsl>
@@ -25,14 +15,14 @@ vec4 neighbor = shaderlink_atlas_fetch_offset(Sampler0, texCoord0, ivec2(1, 0));
 vec4 arbitrary = shaderlink_atlas_fetch(Sampler0, ivec2(32, 16));
 ```
 
-좌표 변환과 `texelFetch`는 mip level `0` 기준이며 필터링 없이 정확한 texel 접근...
+textureSize는 현재 바인딩된 텍스처 전체 크기입니다. 헬퍼는 mip level 0에서 texelFetch하고 전체 텍스처 경계로 clamp합니다. 개별 sprite 경계로 제한하지 않으므로 atlas의 다른 영역도 접근 가능합니다.
 
-좌표는 아틀라스 전체 경계에서만 제한하고 스프라이트 경계는 제한하지 않음...
+Atlas의 (0, 0)은 현재 sprite의 좌상단이 아닙니다. 다른 영역을 읽을 수 있다는 것과 그 영역의 위치가 리로드마다 고정된다는 것은 다릅니다. 리소스팩 구성과 atlas 재배치에 따른 좌표 변화를 고려합니다.
 
-## 마커 픽셀
+## 마커 검사
 
 ```glsl
-bool enabled = shaderlink_atlas_marker(
+bool marked = shaderlink_atlas_marker(
     Sampler0,
     ivec2(0, 0),
     vec4(1.0, 0.0, 1.0, 1.0),
@@ -40,24 +30,8 @@ bool enabled = shaderlink_atlas_marker(
 );
 ```
 
-색 공간과 텍스처 포맷 차이를 고려해 정확한 `==` 대신 tolerance 기반 비교...
+위 코드는 전체 텍스처 좌상단을 검사합니다. 원하는 마커 좌표는 셰이더 작성자가 계산합니다. tolerance는 샘플 색상의 오차 허용 범위이며 텍스처 포맷과 색 공간에 따라 확인해야 합니다.
 
-## 현재 범위
+별도 MarkerSampler나 자동 sprite 좌상단 uniform은 제공하지 않습니다. gl_VertexID 기반 꼭짓점 추론은 실제 버텍스·인덱스 배치가 맞을 때만 성립합니다.
 
-screen-space pass의 `Sampler0`는 framebuffer color이므로 엔티티나 블록 원본 텍스처가 아님...
-
-`entity` geometry pass는 26.2 SubmitNode를 재제출하며 원본 `Sampler0`와 `texCoord0` 접근 지원...
-
-현재 entity prototype은 `Sampler0`, `DynamicTransforms`, `Projection` 중심이며 사용자 uniform block과 추가 sampler는 후속 확장...
-
-`block` geometry pass는 바닐라 `ChunkSectionsToRender`의 기존 청크 buffer를 원본 layer group render pass 안에서 재사용하며 blocks atlas를 `Sampler0`으로 제공...
-
-block prototype은 `SOLID`, `CUTOUT`, `TRANSLUCENT` 레이어를 처리하며 반투명 draw는 바닐라와 같은 역순 정렬 사용...
-
-블록은 전체 atlas를 공유하므로 엔티티 텍스처처럼 각 sprite의 `(0, 0)`을 전역 좌표로 바로 찾을 수 없음...
-
-현재 texel 검사, 알려진 atlas 좌표, 별도 sprite 경계 정보가 필요한 marker 계약을 구분해서 사용...
-
-## 다음 구현
-
-sprite 경계 정보 계약 -> 사용자 uniform block 연결 -> renderer 호환성 검증...
+JSON의 ITEM texture_marker는 CPU에서 원본 제출을 선택하기 위한 기능입니다. GLSL에서 임의 픽셀을 읽는 기능과 검사 범위가 다릅니다. [선택자 계약](PIPELINES.md#item-선택과-대체)을 확인합니다.

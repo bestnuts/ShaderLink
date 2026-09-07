@@ -1,14 +1,8 @@
-# ShaderLink Pipeline
+# 파이프라인 작성법
 
-## Iris active shader pack
+버전별 실행 가능 타입은 [VERSIONS](VERSIONS.md), Iris 활성 조건은 [COMPATIBILITY](COMPATIBILITY.md)를 먼저 확인합니다.
 
-Fullscreen passes execute after the shader pack's final composite through ShaderLink's independent OpenGL device. Entity model vertices and world item quads are captured during submission, preserved in one ordered frame queue, and replayed immediately before fullscreen passes. GUI, textured GUI, text, and GUI item passes remain active. World-stage, block, particle, and non-model entity passes are skipped until their replay implementations are added...
-
-## 목적
-
-기존 렌더러가 완성한 결과 위에서 독립적인 셰이더 패스를 실행하는 구조...
-
-## 리소스 구조
+## 리소스 경로
 
 ```text
 assets/<namespace>/shaderlink/pipelines/<name>.json
@@ -17,9 +11,11 @@ assets/<namespace>/shaderlink/shaders/core/<name>.fsh
 assets/<namespace>/shaders/include/<name>.glsl
 ```
 
-ShaderLink 전용 vertex/fragment shader는 `shaderlink/shaders/`에 둔다. 이 경로는 바닐라 `ShaderManager`의 `shaders/` 검색 범위와 분리된다. 기존 Core Shader를 재사용하거나 바닐라 호환 리소스팩을 구성할 때는 `assets/<namespace>/shaders/` 경로도 계속 사용할 수 있다.
+예를 들어 `example:shaderlink/shaders/core/item.vsh`는 `assets/example/shaderlink/shaders/core/item.vsh`를 가리킵니다. namespace 뒤에 있는 `shaderlink/`는 실제 폴더입니다.
 
-## Pipeline JSON
+전용 셰이더는 바닐라 ShaderManager의 검색과 충돌하지 않도록 `shaderlink/shaders/`에 둡니다. 기존 `shaders/` 경로도 읽을 수 있지만 바닐라가 함께 처리할 수 있습니다.
+
+## 최소 JSON
 
 ```json
 {
@@ -36,195 +32,125 @@ ShaderLink 전용 vertex/fragment shader는 `shaderlink/shaders/`에 둔다. 이
 }
 ```
 
-ITEM passes may replace only models whose baked texture contains one of the declared markers. Selectors use OR matching and scan each sprite once per resource reload.
+| 필드 | 계약 |
+| --- | --- |
+| name, type, vertex, fragment | 필수 |
+| blend | opaque 기본값. alpha, add, multiply, screen |
+| priority | 정수, 기본 0. 낮은 값 먼저 실행 |
+| stage | world-stage 타입의 지원 단계만 지정 가능 |
+| state | 렌더 상태. 아래 기본값 참조 |
+| selectors, mode | ITEM 전용. 아래 대체 규칙 참조 |
+
+알 수 없는 필드는 오류입니다. 같은 실행 대상에서 priority, pipeline ID, JSON 패스 인덱스 순으로 정렬합니다.
+
+## 실행 대상
+
+| 타입 | 의미 |
+| --- | --- |
+| fullscreen | 화면 후처리 |
+| terrain | 지형 렌더 단계의 화면 처리 |
+| sky, stars, clouds | 각 월드 단계의 화면 처리 |
+| entity | 모델 제출 기반 geometry |
+| block | 청크 geometry |
+| item | baked quad 기반 아이템 geometry |
+| particle | quad particle |
+| gui, gui_textured | 지원되는 GUI 색상/텍스처 요소 |
+| text | GUI 및 월드 글리프와 지원 변형 |
+| line | [블록 선택 윤곽선](LINES.md) |
+| map | [지도 바탕과 장식](MAPS.md) |
+
+terrain은 블록 정점을 수정하는 타입이 아닙니다. 기본 stage는 `after_opaque_terrain`이며 `after_translucent_terrain`도 선택 가능합니다. sky/stars/clouds도 해당 단계의 화면을 입력으로 처리합니다.
+
+GUI 전용 화면 효과와 모든 종류의 엔티티 부속 렌더가 자동 포함되지는 않습니다. 대상 타입 이름보다 실제 지원 경로를 기준으로 사용합니다.
+
+## 렌더 상태
 
 ```json
 {
-  "name": "waypoint",
-  "type": "item",
-  "vertex": "example:shaderlink/shaders/core/item.vsh",
-  "fragment": "example:shaderlink/shaders/core/item.fsh",
-  "mode": "replace",
-  "selectors": [
-    {"type": "texture_marker", "rgb": [0, 0, 0], "alpha": [17, 20]},
-    {"type": "position_y_below", "value": -1000.0}
+  "depth_test": "greater_equal",
+  "depth_write": false,
+  "cull": false,
+  "color_write": "rgba"
+}
+```
+
+이 객체를 pass의 `state`에 넣습니다.
+
+- Geometry 기본값: 위 객체와 동일합니다. 1.21.11에서는 depth_test를 `less_equal`로 명시합니다.
+- Screen-space 기본값: depth_test=always, depth_write=false, cull=false.
+- World-stage 기본 color_write는 rgb, fullscreen은 rgba입니다.
+- color_write: none, rgb, rgba.
+- depth_test: always, less, less_equal, equal, not_equal, greater_equal, greater, never. [버전별 제한](VERSIONS.md)이 있습니다.
+- block_layers: block 전용. solid, cutout, translucent 중 선택하며 생략 시 모두 포함합니다. 빈 배열은 오류입니다.
+
+## ITEM 선택과 대체
+
+```json
+{
+  "passes": [
+    {
+      "name": "waypoint",
+      "type": "item",
+      "vertex": "example:shaderlink/shaders/core/item.vsh",
+      "fragment": "example:shaderlink/shaders/core/item.fsh",
+      "mode": "replace",
+      "selectors": [
+        {"type": "texture_marker", "rgb": [0, 0, 0], "alpha": [17, 20]},
+        {"type": "position_y_below", "value": -1000.0}
+      ],
+      "state": {"depth_test": "less_equal"}
+    }
   ]
 }
 ```
 
-ITEM `mode` is `overlay` by default. `replace` removes the original quad only when one of the selectors matches.
+예제 depth는 1.21.11 기준이며, 26.2에는 greater_equal을 사용합니다. 마커 값은 실제 리소스팩에 맞춰 지정합니다.
 
-렌더 상태는 pass의 `state`에서 선택적으로 지정하며 생략한 값은 타입별 기본값 사용...
+selectors는 OR 조건입니다. 생략하면 필터가 없으며, 명시적인 빈 배열은 오류입니다.
 
-```json
-{
-  "name": "block_overlay",
-  "type": "block",
-  "vertex": "example:shaderlink/shaders/core/block.vsh",
-  "fragment": "example:shaderlink/shaders/core/block_overlay.fsh",
-  "blend": "alpha",
-  "state": {
-    "depth_test": "greater_equal",
-    "depth_write": false,
-    "cull": false,
-    "color_write": "rgba",
-    "block_layers": ["solid", "cutout", "translucent"]
-  }
-}
+- texture_marker: 각 quad의 네 UV 꼭짓점에 대응하는 스프라이트 픽셀을 검사합니다. 이미지의 애니메이션 프레임 배치에도 같은 위치를 검사합니다. RGB와 alpha 범위는 0~255 기준입니다. 텍스처 전체 검색이나 고정 좌상단 검사 기능이 아닙니다. 결과는 선택자·quad 기준으로 캐시하고 리로드 시 지웁니다.
+- position_y_below: pose 변환 후 정점 중 하나라도 지정 Y보다 작으면 일치합니다. 월드 절대 높이나 아이템 ID 필터가 아닙니다.
+
+mode 기본값은 overlay입니다. 원본을 유지하고 커스텀 패스를 추가합니다. replace는 선택된 원본을 생략하고 커스텀 렌더를 사용합니다.
+
+| 버전 | 실제 선택/대체 단위 |
+| --- | --- |
+| 26.2 | quad별 선택. 일치하는 replace 패스가 원본 생략을 요청 |
+| 1.21.11 | ItemSubmit의 quad 중 하나가 일치하면 해당 제출 전체 선택 |
+
+1.21.11은 선택자가 있는 패스를 사전 처리하여 원본을 제거합니다. 선택자 없는 replace는 26.2와 같은 대체 동작을 하지 않습니다. 버전 공통 팩은 replace에 선택자를 명시하고, 한 제출에 일반 모델과 특수 모델이 섞인 경우를 검증합니다.
+
+GLSL의 discard는 이미 제출된 원본 draw를 취소하지 않습니다. overlay에서 중복을 없애려면 원본 선택·대체가 필요합니다. 반대로 replace 이후 discard한 픽셀은 원본으로 복원되지 않습니다.
+
+원본을 대체한 아이템은 Iris 셰이더팩의 재질 효과를 자동으로 물려받지 않습니다. 일반 아이템의 원본 경로를 보존하려면 선택자가 그 아이템과 일치하지 않아야 하며, 다른 무필터 overlay 패스도 확인해야 합니다. glint/outline까지 동일하게 대체하는 보장은 없습니다.
+
+## GLSL, Uniform과 텍스처
+
+sampler와 uniform block은 셰이더 선언 및 moj_import 전처리 결과에서 분석합니다. JSON에 uniform_blocks를 별도로 작성하지 않습니다.
+
+```glsl
+#moj_import <shaderlink:world.glsl>
+#moj_import <shaderlink:player.glsl>
+#moj_import <shaderlink:camera.glsl>
 ```
 
-`depth_test`는 `always`, `less`, `less_equal`, `equal`, `not_equal`, `greater_equal`, `greater`, `never` 지원...
+월드 시간·날씨, 플레이어 상태, 카메라 시점 등을 제공하며 정확한 필드는 배포 모드의 include 파일을 기준으로 합니다. 기존 Minecraft include는 대상 버전과 정점 형식에 맞춰 사용합니다. 선언한 모든 sampler가 해당 원본 렌더에 존재하는 것은 아닙니다.
 
-`color_write`는 `none`, `rgb`, `rgba` 지원. `block_layers`는 `block` 타입 전용이며 비어 있을 수 없음...
+geometry의 Sampler0은 원본 텍스처입니다. screen-space의 Sampler0은 입력 color입니다. [ATLAS](ATLAS.md)에 좌표 규칙이 있습니다.
 
-Geometry 기본값은 `greater_equal`, `depth_write=false`, `cull=false`, `rgba`. Block은 모든 레이어 선택...
-
-World-stage 기본값은 alpha 보존을 위한 `rgb`, fullscreen 기본값은 `rgba`...
-
-현재 depth 상태 변경은 depth attachment를 직접 사용하는 geometry 타입에만 허용...
-
-`terrain`은 `stage`를 생략하면 `after_opaque_terrain`을 사용하며 `after_translucent_terrain`도 선택 가능...
-
-```json
-{
-  "name": "terrain_grade",
-  "type": "terrain",
-  "stage": "after_translucent_terrain",
-  "vertex": "example:shaderlink/shaders/core/fullscreen.vsh",
-  "fragment": "example:shaderlink/shaders/core/terrain_grade.fsh"
-}
-```
-
-GLSL의 sampler와 uniform block은 선언과 `#moj_import` 결과에서 자동 탐색...
-
-`Sampler0`는 직전 pass의 color, `DepthSampler`는 현재 렌더 단계가 시작된 원본 target의 depth를 제공...
-
-`Sampler0`는 linear, `DepthSampler`는 nearest clamp-to-edge sampler 사용. depth가 없는 target에서 `DepthSampler`를 선언하면 해당 실행 단계 비활성화...
-
-Minecraft 26.2는 reversed depth를 사용하므로 clear/far 값은 `0`, 가까운 geometry일수록 큰 값...
+화면 처리의 DepthSampler는 해당 단계의 depth 입력입니다. depth가 없는 대상에서 요구하면 실행이 비활성화될 수 있습니다. 26.2 기본 depth는 far/clear=0이고 가까울수록 큽니다.
 
 ```glsl
 #moj_import <shaderlink:depth.glsl>
 
 float depth = shaderlink_depth(texCoord);
 bool geometry = shaderlink_has_geometry(depth);
-vec3 viewPosition = shaderlink_view_position(texCoord, depth);
+vec3 position = shaderlink_view_position(texCoord, depth);
 float distance = shaderlink_view_distance(texCoord, depth);
 ```
 
-## 렌더 요소
+## 리로드와 외부 모드
 
-| 실행 성격 | 타입 | 현재 상태 |
-|---|---|---|
-| 후처리 | `fullscreen` | 지원 |
-| 월드 단계 | `terrain` | 불투명 지형 직후 screen-space pass 지원 |
-| 월드 단계 | `sky`, `stars` | 바닐라 sky와 stars 직후 screen-space pass 지원 |
-| 월드 단계 | `clouds` | 구름까지 포함된 월드 끝 screen-space pass 지원 |
-| 지오메트리 | `entity` | 원본 모델 SubmitNode 재제출 prototype 지원 |
-| 지오메트리 | `block` | 바닐라 opaque, cutout, translucent 청크 buffer 재사용 prototype 지원 |
-| 지오메트리 | `item` | 모든 item context의 baked quad 재제출 prototype 지원 |
-| 지오메트리 | `particle` | quad particle render state 재제출 prototype 지원 |
-| UI | `gui` | `core/gui` POSITION_COLOR quad 재제출 prototype 지원 |
-| UI | `gui_textured` | POSITION_TEX_COLOR texture quad 재제출 prototype 지원 |
-| UI | `text` | GUI/world glyph, grayscale, background, see-through 변형 재제출 prototype 지원 |
+F3+T에서 JSON 읽기, include/바인딩 분석, GPU 컴파일 후 성공한 pipeline만 교체합니다. 실패 시 이전 정상 pipeline을 유지할 수 있으므로 로그를 함께 확인합니다.
 
-알려진 타입은 JSON에서 해석하지만 실행기가 등록되지 않은 타입은 리소스 준비 단계에서 거부...
-
-`entity` pass는 원본 모델, pose, texture binding, UV를 유지하고 ShaderLink RenderPipeline으로 모델 노드를 추가 제출...
-
-`item` pass는 표시 위치와 관계없이 모든 item geometry에 적용하며 원본 baked quad의 pose, projection, atlas texture, atlas UV, tint, light를 유지하고 vertex stream을 ShaderLink RenderPipeline으로 함께 제출...
-
-GUI, 1인칭 손, 3인칭 장착, 머리 장착, ground, fixed 등의 차이는 별도 ShaderLink 타입으로 분리하지 않고 Minecraft가 제공하는 `ProjMat`, pose, output target을 따름...
-
-Item의 원본 glint와 outline은 재작성하지 않고 바닐라 pass에 유지...
-
-`particle` pass는 모든 single-quad particle에 적용하며 원본 layer의 projection, atlas texture, atlas UV, color, light를 유지하고 추출된 particle render state를 ShaderLink RenderPipeline으로 추가 제출...
-
-불투명·반투명, block atlas·item atlas·particle atlas 차이는 별도 ShaderLink 타입으로 분리하지 않고 Minecraft가 선택한 particle layer와 output target을 따름...
-
-`gui` pass는 Minecraft `core/gui`와 동일한 POSITION_COLOR 요소에 적용하며 projection, color, scissor, blur 전후 stratum을 유지...
-
-`gui_textured` pass는 Minecraft `GUI_TEXTURED` 요소에 적용하며 원본 `Sampler0`, projection, color, scissor, blur 전후 stratum을 유지...
-
-동일한 vertex format을 사용하더라도 vignette, crosshair, fire/block screen effect, nausea overlay 등 전용 의미를 가진 pipeline은 대상에서 제외...
-
-GUI pass는 정렬된 원본 요소 직후에 추가되어 item atlas, text, background 사이의 draw 순서를 유지...
-
-`text` pass는 하나의 shader source에서 `IS_GUI`, `IS_GRAYSCALE`, `IS_SEE_THROUGH`, `IS_BACKGROUND` define 조합으로 원본 text pipeline 변형을 자동 생성...
-
-GUI glyph atlas, world glyph atlas와 lightmap은 변형별 원본 binding을 유지하며 polygon offset은 원본 layering transform을 그대로 복제...
-
-`block` pass는 바닐라 `ChunkSectionsToRender.renderGroup()`이 준비한 draw 목록을 원본 opaque 또는 translucent 청크 그룹과 같은 render pass 안에서 이어서 제출...
-
-반투명 청크는 원본 translucent 그룹과 같은 시점에 바닐라와 동일한 draw 역순을 유지하며 해당 output target에 제출...
-
-geometry 추가 pass는 기존 depth test를 따르되 depth를 다시 기록하지 않아 이후 렌더 순서에 영향을 주지 않음...
-
-`entity`, `block`, `item`, `particle` geometry pass에서도 등록된 custom uniform block을 사용 가능...
-
-```glsl
-#moj_import <shaderlink:world.glsl>
-#moj_import <shaderlink:player.glsl>
-#moj_import <shaderlink:camera.glsl>
-```
-
-Geometry uniform은 프레임 시작 시 한 번 업로드하고 같은 프레임의 entity, block, screen-space pass가 공유...
-
-등록되지 않은 custom uniform block은 GPU 실행까지 미루지 않고 geometry pipeline 준비 단계에서 거부...
-
-Entity의 원본 `DynamicTransforms`, `Projection`, `Fog`, `Globals`, `Lighting`과 block의 `ChunkSection` 계약은 그대로 유지...
-
-Iris 또는 Sodium이 바닐라 청크 준비 경로를 교체해 캡처가 없으면 block geometry pass를 실행하지 않음...
-
-`terrain`은 지형 vertex를 재생하는 geometry pass가 아니라 `AFTER_OPAQUE_TERRAIN`에서 현재 color target을 처리하는 stage pass...
-
-`sky`, `stars`, `clouds`도 해당 geometry를 재생하지 않고 지정된 시점의 color target을 처리하는 stage pass...
-
-월드 단계 screen-space pass는 기존 RGBA를 먼저 복사하고 RGB만 기록해 이후 월드 합성에 필요한 alpha를 보존...
-
-향후 geometry pass의 `Sampler0`, `texCoord0`은 Core Shader와 같은 원본 텍스처 및 atlas UV 계약을 사용하며 자세한 내용은 `ATLAS.md` 참고...
-
-## 실행기 계약
-
-`RenderPassExecutorRegistry`가 타입별 Strategy를 보관하고 `RenderPassScheduler`가 해당 타입의 패스만 안정적인 순서로 예약...
-
-풀스크린 실행기를 다른 렌더 타입에 잘못 연결할 수 없도록 전용 생성 경로 사용...
-
-## 로딩 흐름
-
-```text
-JSON 또는 외부 모드 등록
-    -> Pipeline Definition
-    -> 지원 타입 검증
-    -> GLSL import 및 binding 분석
-    -> GPU 컴파일
-    -> 타입별 스케줄링
-    -> Executor 실행
-```
-
-각 pipeline은 JSON 로딩, shader 준비, GPU 컴파일을 별도 staging한 뒤 성공한 항목만 교체...
-
-실패한 pipeline은 이전 정상 definition, prepared source, compiled program을 유지하며 처음 추가된 실패 항목만 건너뜀...
-
-실패 로그는 pipeline ID와 loading, preparation, compilation 단계의 원인 및 pass 정보를 포함...
-
-## 기본 Uniform
-
-```glsl
-#moj_import <minecraft:globals.glsl>
-#moj_import <shaderlink:world.glsl>
-#moj_import <shaderlink:player.glsl>
-#moj_import <shaderlink:camera.glsl>
-```
-
-월드 시간과 날씨, 플레이어 상태와 정밀 위치, 1인칭 및 3인칭 앞뒤 시점 정보 제공...
-
-## 외부 모드 사용
-
-`shaderlink` 진입점에서 `ShaderRuntimeInitializer`를 구현해 Pipeline과 Uniform Provider 등록...
-
-리소스팩 JSON과 Java 등록은 같은 Definition 모델과 검증 규칙 사용...
-
-## 다음 확장
-
-depth texture 입력 정책 확정 -> sky 및 cloud 단계 연결 -> geometry 캡처와 재생 계약 설계...
+외부 모드는 `shaderlink` 진입점에서 `ShaderRuntimeInitializer`를 구현하여 pipeline과 uniform provider를 등록합니다. 리소스팩과 코드 등록은 공통 정의 모델을 사용합니다.

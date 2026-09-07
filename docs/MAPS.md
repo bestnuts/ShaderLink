@@ -1,15 +1,31 @@
-# MAP Pipeline
+# MAP 파이프라인
 
-When a MAP pass is available it replaces the original map geometry. Without a MAP pass, or when compatibility policy disables it, Minecraft renders the original geometry.
+MAP은 지도 바탕과 지도 장식의 custom geometry를 처리합니다. 장식 이름은 TEXT 경로이며 아이템 액자 자체의 모델은 MAP 대상이 아닙니다.
 
-지도 바탕과 지도 장식 custom geometry 처리...
+## 계약
 
-정점 계약은 `Position`, `Color`, `UV0`, `UV2`...
+정점 입력은 Position, Color, UV0, UV2입니다. Sampler0은 지도 또는 장식 텍스처이며 Sampler2 lightmap은 선택적으로 사용할 수 있습니다. ENTITY에서 복사한 Normal, UV1, Sampler1을 그대로 요구하면 맞지 않습니다.
 
-`Sampler0` 필수, `Sampler2` lightmap 선택 사용...
+```glsl
+vec4 vertexColor = Color * texelFetch(Sampler2, UV2 / 16, 0);
+```
 
-지도 장식 이름은 기존 TEXT pipeline 처리...
+위 계산은 Sampler2를 선언하고 사용할 때의 예입니다. 지도에 엔티티 방향광 계산을 적용할 필요는 없습니다.
 
-Minecraft 1.21.11 기본 depth는 `less_equal`, 26.2 reversed depth는 `greater_equal`...
+MAP 패스가 없으면 원본을 제출합니다. 패스가 있으면 커스텀 geometry로 대체합니다. 따라서 vsh에서 지도를 미니맵 위치로 옮기더라도 원본 지도 면을 별도로 남기는 것이 의도된 동작은 아닙니다.
 
-Iris 외부 셰이더팩 활성 상태의 post-composite replay는 추후 과제...
+## 버전과 Iris
+
+| 환경 | 실행 경로 |
+| --- | --- |
+| 1.21.11, 셰이더팩 OFF | MAP geometry 대체 |
+| 1.21.11, 셰이더팩 ON | 원근 투영이면 캡처 후 합성 뒤 재생. 나머지는 직접 제출 경로 |
+| 26.2, 셰이더팩 OFF | MAP geometry 대체 |
+| 26.2, 셰이더팩 ON | 커스텀 MAP 차단, 원본 유지 |
+| 26.1 계열 | MAP 미등록 |
+
+원본 대체 후 custom RenderType 생성이나 재생이 실패했을 때 모든 경로에서 원본 복구가 보장되지는 않습니다. 빈 지도·누락 발생 시 바인딩 및 리로드 오류를 확인합니다.
+
+## 확인할 장면
+
+손에 든 지도, 아이템 액자 지도, 장식과 이름, 미니맵 이동, F3+T를 각각 확인합니다. 미니맵과 월드 원본의 중복 보고는 현재 팩과 JAR를 고정한 종료 검증이 필요합니다. [현재 과제](STATUS.md)를 참고합니다.
