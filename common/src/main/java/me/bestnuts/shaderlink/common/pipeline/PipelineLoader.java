@@ -20,6 +20,9 @@ import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
+import me.bestnuts.shaderlink.api.pipeline.ItemVertexColor;
+import me.bestnuts.shaderlink.api.pipeline.ColorRange;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
 import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
 import me.bestnuts.shaderlink.api.shader.ShaderProgramDefinition;
@@ -142,26 +145,57 @@ public final class PipelineLoader {
     }
 
     private List<ItemSelector> itemSelectors(JsonElement element, String path, String id) {
+        if (element.isJsonObject()) return List.of(itemSelector(element, path, id, 0));
+        return selectorList(element, path, id, 0);
+    }
+
+    private List<ItemSelector> selectorList(JsonElement element, String path, String id, int depth) {
         JsonArray values = array(element, path, id);
         if (values.isEmpty()) throw failure(id, path, "must not be empty");
         List<ItemSelector> selectors = new ArrayList<>(values.size());
-        for (int index = 0; index < values.size(); index++) {
-            String itemPath = path + "[" + index + "]";
-            JsonObject selector = object(values.get(index), itemPath, id);
-            String type = string(required(selector, "type", itemPath, id), itemPath + ".type", id);
-            if (type.equals("texture_marker")) {
-                rejectUnknownFields(selector, Set.of("type", "rgb", "alpha"), itemPath, id);
-                int[] rgb = integers(required(selector, "rgb", itemPath, id), 3, itemPath + ".rgb", id);
-                int[] alpha = integers(required(selector, "alpha", itemPath, id), 2, itemPath + ".alpha", id);
-                selectors.add(new ItemTextureMarker(rgb[0], rgb[1], rgb[2], alpha[0], alpha[1]));
-            } else if (type.equals("position_y_below")) {
-                rejectUnknownFields(selector, Set.of("type", "value"), itemPath, id);
-                selectors.add(new ItemPositionYBelow(number(required(selector, "value", itemPath, id), itemPath + ".value", id)));
-            } else {
-                throw failure(id, itemPath + ".type", "unsupported value: " + type);
-            }
+        for (int index = 0; index < values.size(); index++) selectors.add(itemSelector(values.get(index), path + "[" + index + "]", id, depth));
+        return selectors;
+    }
+
+    private ItemSelector itemSelector(JsonElement element, String path, String id, int depth) {
+        if (depth > 16) throw failure(id, path, "selector nesting exceeds 16 levels");
+        JsonObject selector = object(element, path, id);
+        if (selector.has("all") || selector.has("any")) {
+            String operator = selector.has("all") ? "all" : "any";
+            rejectUnknownFields(selector, Set.of(operator), path, id);
+            return new ItemSelectorGroup(operator.equals("all"), selectorList(selector.get(operator), path + "." + operator, id, depth + 1));
         }
-        return List.copyOf(selectors);
+        String type = string(required(selector, "type", path, id), path + ".type", id);
+        if (type.equals("texture_marker")) {
+            rejectUnknownFields(selector, Set.of("type", "rgb", "alpha"), path, id);
+            int[] rgb = integers(required(selector, "rgb", path, id), 3, path + ".rgb", id);
+            int[] alpha = integers(required(selector, "alpha", path, id), 2, path + ".alpha", id);
+            return new ItemTextureMarker(rgb[0], rgb[1], rgb[2], alpha[0], alpha[1]);
+        }
+        if (type.equals("position_y_below")) {
+            rejectUnknownFields(selector, Set.of("type", "value"), path, id);
+            return new ItemPositionYBelow(number(required(selector, "value", path, id), path + ".value", id));
+        }
+        if (type.equals("vertex_color")) {
+            rejectUnknownFields(selector, Set.of("type", "red", "green", "blue"), path, id);
+            if (!selector.has("red") && !selector.has("green") && !selector.has("blue")) throw failure(id, path, "at least one color channel is required");
+            return new ItemVertexColor(colorRange(selector, "red", path, id), colorRange(selector, "green", path, id), colorRange(selector, "blue", path, id));
+        }
+        throw failure(id, path + ".type", "unsupported value: " + type);
+    }
+
+    private ColorRange colorRange(JsonObject selector, String channel, String path, String id) {
+        if (!selector.has(channel)) return new ColorRange(0, 255);
+        String channelPath = path + "." + channel;
+        JsonArray values = array(selector.get(channel), channelPath, id);
+        if (values.size() < 1 || values.size() > 2) throw failure(id, channelPath, "expected [value] or [min, max]");
+        int min = integer(values.get(0), channelPath + "[0]", id);
+        int max = values.size() == 1 ? min : integer(values.get(1), channelPath + "[1]", id);
+        try {
+            return new ColorRange(min, max);
+        } catch (IllegalArgumentException exception) {
+            throw failure(id, channelPath, exception.getMessage(), exception);
+        }
     }
 
     private int[] integers(JsonElement element, int size, String path, String id) {

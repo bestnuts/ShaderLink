@@ -60,7 +60,7 @@ public final class LegacyItemPipeline21 {
         while (items.hasNext()) {
             SubmitNodeStorage.ItemSubmit item = items.next();
             List<ScheduledRenderPass> matching = selectedPasses.stream()
-                    .filter(scheduled -> selector.matches(item.quads(), item.pose(), selectors(scheduled)))
+                    .filter(scheduled -> selector.matches(item.quads(), item.pose(), item.tintLayers(), selectors(scheduled)))
                     .toList();
             if (matching.isEmpty()) continue;
             boolean replaceOriginal = matching.stream().anyMatch(this::replacesOriginal);

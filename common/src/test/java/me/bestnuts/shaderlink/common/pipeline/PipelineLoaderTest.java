@@ -11,6 +11,9 @@ import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
+import me.bestnuts.shaderlink.api.pipeline.ItemVertexColor;
+import me.bestnuts.shaderlink.api.pipeline.ColorRange;
 import org.junit.jupiter.api.Test;
 
 import java.io.StringReader;
@@ -25,6 +28,52 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PipelineLoaderTest {
 
     private final PipelineLoader loader = new PipelineLoader();
+
+    @Test
+    void loadsNestedSelectorGroups() {
+        ShaderPipelineDefinition pipeline = load(pass("item", "example:item.vsh", """
+                ,"selectors":{"any":[
+                  {"all":[{"type":"texture_marker","rgb":[0,0,0],"alpha":[17,20]},
+                    {"type":"vertex_color","red":[189,255],"blue":[0]}]},
+                  {"type":"position_y_below","value":-1000}
+                ]}
+                """));
+        ItemSelectorGroup group = (ItemSelectorGroup) pipeline.passes().getFirst().itemSelectors().getFirst();
+        assertFalse(group.all());
+        ItemSelectorGroup all = (ItemSelectorGroup) group.selectors().getFirst();
+        assertTrue(all.all());
+        assertEquals(new ItemVertexColor(new ColorRange(189, 255), new ColorRange(0, 255), new ColorRange(0, 0)), all.selectors().get(1));
+        assertTrue(group.matches(selector -> selector instanceof ItemPositionYBelow));
+        assertFalse(all.matches(selector -> selector instanceof ItemVertexColor));
+        assertTrue(all.matches(selector -> true));
+        assertFalse(group.matches(selector -> false));
+    }
+
+    @Test
+    void vertexColorUsesInclusiveChannelsAndIgnoresAlpha() {
+        ItemVertexColor color = new ItemVertexColor(new ColorRange(189, 255), new ColorRange(0, 255), new ColorRange(0, 0));
+        assertTrue(color.matches(0xFFBD0000));
+        assertTrue(color.matches(0x00FFFF00));
+        assertFalse(color.matches(0xFFBCFF00));
+        assertFalse(color.matches(0xFFFF0001));
+    }
+
+    @Test
+    void rejectsInvalidColorRanges() {
+        for (String range : List.of("[]", "[0,1,2]", "[-1]", "[256]", "[200,100]", "[1.5]")) {
+            assertFailure(pass("item", "example:item.vsh", ",\"selectors\":{\"type\":\"vertex_color\",\"red\":" + range + "}"), "selectors.red", "");
+        }
+        assertFailure(pass("item", "example:item.vsh", ",\"selectors\":{\"type\":\"vertex_color\"}"), "selectors", "at least one");
+    }
+
+    @Test
+    void rejectsEmptyOrAmbiguousGroups() {
+        assertFailure(pass("item", "example:item.vsh", ",\"selectors\":{\"all\":[]}"), "selectors.all", "");
+        assertFailure(pass("item", "example:item.vsh", ",\"selectors\":{\"all\":[],\"any\":[]}"), "selectors.any", "");
+        String selector = "{\"type\":\"vertex_color\",\"blue\":[0]}";
+        for (int index = 0; index < 18; index++) selector = "{\"all\":[" + selector + "]}";
+        assertFailure(pass("item", "example:item.vsh", ",\"selectors\":" + selector), "selectors", "nesting exceeds");
+    }
 
     @Test
     void loadsCompletePipeline() {

@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
+import me.bestnuts.shaderlink.api.pipeline.ItemVertexColor;
 import me.bestnuts.shaderlink.fabric.v1_21.mixin.accessor.LegacySpriteContentsAccessor;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -21,16 +23,22 @@ final class LegacyItemSelector21 {
 
     private final Map<ItemSelector, Map<BakedQuad, Boolean>> cache = new HashMap<>();
 
-    boolean matches(List<BakedQuad> quads, PoseStack.Pose pose, List<ItemSelector> selectors) {
+    boolean matches(List<BakedQuad> quads, PoseStack.Pose pose, int[] tintLayers, List<ItemSelector> selectors) {
         for (ItemSelector selector : selectors) {
             for (BakedQuad quad : quads) {
-                if (matches(quad, pose, selector)) return true;
+                if (matches(quad, pose, tintLayers, selector)) return true;
             }
         }
         return false;
     }
 
-    private boolean matches(BakedQuad quad, PoseStack.Pose pose, ItemSelector selector) {
+    private boolean matches(BakedQuad quad, PoseStack.Pose pose, int[] tintLayers, ItemSelector selector) {
+        if (selector instanceof ItemSelectorGroup group) return group.matches(child -> matches(quad, pose, tintLayers, child));
+        if (selector instanceof ItemVertexColor color) {
+            int index = quad.tintIndex();
+            int tint = quad.isTinted() && index >= 0 && index < tintLayers.length ? tintLayers[index] : -1;
+            return color.matches(tint);
+        }
         if (selector instanceof ItemTextureMarker marker) {
             return cache.computeIfAbsent(selector, ignored -> new IdentityHashMap<>())
                     .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker));

@@ -74,7 +74,7 @@ public final class ItemPipelineRenderer {
         ItemDisplayContext context = Objects.requireNonNull(displayContext, "displayContext");
         List<ScheduledRenderPass> matching = passes.stream()
                 .filter(scheduled -> scheduled.pass().prepared().definition().itemSelectors().isEmpty()
-                        || selector.matches(quad, pose, scheduled.pass().prepared().definition().itemSelectors()))
+                        || selector.matches(quad, pose, quadInstance, scheduled.pass().prepared().definition().itemSelectors()))
                 .toList();
         boolean replaceOriginal = matching.stream()
                 .anyMatch(scheduled -> scheduled.pass().prepared().definition().itemRenderMode() == ItemRenderMode.REPLACE);

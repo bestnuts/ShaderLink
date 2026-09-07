@@ -2,6 +2,9 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
+import me.bestnuts.shaderlink.api.pipeline.ItemVertexColor;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
@@ -21,14 +24,21 @@ final class ItemSelectorMatcher {
 
     private final Map<ItemSelector, Map<BakedQuad, Boolean>> cache = new HashMap<>();
 
-    boolean matches(BakedQuad quad, PoseStack.Pose pose, List<ItemSelector> selectors) {
+    boolean matches(BakedQuad quad, PoseStack.Pose pose, QuadInstance instance, List<ItemSelector> selectors) {
         for (ItemSelector selector : selectors) {
-            if (matches(quad, pose, selector)) return true;
+            if (matches(quad, pose, instance, selector)) return true;
         }
         return false;
     }
 
-    private boolean matches(BakedQuad quad, PoseStack.Pose pose, ItemSelector selector) {
+    private boolean matches(BakedQuad quad, PoseStack.Pose pose, QuadInstance instance, ItemSelector selector) {
+        if (selector instanceof ItemSelectorGroup group) return group.matches(child -> matches(quad, pose, instance, child));
+        if (selector instanceof ItemVertexColor color) {
+            for (int vertex = 0; vertex < BakedQuad.VERTEX_COUNT; vertex++) {
+                if (color.matches(instance.getColor(vertex))) return true;
+            }
+            return false;
+        }
         if (selector instanceof ItemTextureMarker marker) {
             return cache.computeIfAbsent(selector, ignored -> new IdentityHashMap<>())
                     .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker));
