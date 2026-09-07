@@ -43,7 +43,9 @@ public final class RenderPassExecutionPolicy {
 
     public boolean replaysAfterComposite(RenderPassType type) {
         RenderPassType passType = Objects.requireNonNull(type, "type");
-        return shaderPackState.active() && (passType == RenderPassType.ENTITY || passType == RenderPassType.LINE);
+        return shaderPackState.active()
+                && !shaderPackState.renderingShadowPass()
+                && (passType == RenderPassType.ENTITY || passType == RenderPassType.LINE);
     }
 
     public boolean allowsItem(ItemDisplayContext context) {
@@ -53,6 +55,8 @@ public final class RenderPassExecutionPolicy {
 
     public boolean replaysItemAfterComposite(ItemDisplayContext context) {
         ItemDisplayContext displayContext = Objects.requireNonNull(context, "context");
-        return (shaderPackState.active() || batchWorldItems) && displayContext != ItemDisplayContext.GUI;
+        return !shaderPackState.renderingShadowPass()
+                && (shaderPackState.active() || batchWorldItems)
+                && displayContext != ItemDisplayContext.GUI;
     }
 }

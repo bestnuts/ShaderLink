@@ -7,12 +7,14 @@ final class IrisShaderPackState implements ShaderPackState {
 
     private final Object api;
     private final Method isShaderPackInUse;
+    private final Method isRenderingShadowPass;
 
     IrisShaderPackState() {
         try {
             Class<?> apiType = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
             api = apiType.getMethod("getInstance").invoke(null);
             isShaderPackInUse = apiType.getMethod("isShaderPackInUse");
+            isRenderingShadowPass = apiType.getMethod("isRenderingShadowPass");
         } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | InvocationTargetException exception) {
             throw new IllegalStateException("Unsupported Iris API", exception);
         }
@@ -20,10 +22,19 @@ final class IrisShaderPackState implements ShaderPackState {
 
     @Override
     public boolean active() {
+        return invoke(isShaderPackInUse, "shader pack state");
+    }
+
+    @Override
+    public boolean renderingShadowPass() {
+        return invoke(isRenderingShadowPass, "shadow pass state");
+    }
+
+    private boolean invoke(Method method, String state) {
         try {
-            return (boolean) isShaderPackInUse.invoke(api);
+            return (boolean) method.invoke(api);
         } catch (IllegalAccessException | InvocationTargetException exception) {
-            throw new IllegalStateException("Unable to query Iris shader pack state", exception);
+            throw new IllegalStateException("Unable to query Iris " + state, exception);
         }
     }
 }

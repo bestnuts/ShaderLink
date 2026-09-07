@@ -4,4 +4,8 @@ package me.bestnuts.shaderlink.fabric.compat;
 public interface ShaderPackState {
 
     boolean active();
+
+    default boolean renderingShadowPass() {
+        return false;
+    }
 }

@@ -1,6 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.junit.jupiter.api.Test;
 
@@ -63,5 +64,28 @@ class RenderPassExecutionPolicyTest {
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+    }
+
+    @Test
+    void doesNotCaptureGeometryDuringAnIrisShadowPass() {
+        ShaderPackState shadowPass = new ShaderPackState() {
+            @Override
+            public boolean active() {
+                return true;
+            }
+
+            @Override
+            public boolean renderingShadowPass() {
+                return true;
+            }
+        };
+        RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(shadowPass);
+
+        assertFalse(policy.replaysAfterComposite(RenderPassType.ENTITY));
+        assertFalse(policy.replaysAfterComposite(RenderPassType.LINE));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
     }
 }
