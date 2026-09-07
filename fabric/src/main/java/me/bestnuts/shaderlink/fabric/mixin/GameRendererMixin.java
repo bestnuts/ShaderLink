@@ -25,6 +25,20 @@ abstract class GameRendererMixin {
     }
 
     @Inject(
+            method = "renderLevel",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"
+            )
+    )
+    private void shaderlink$captureWorldDepth(
+            DeltaTracker deltaTracker,
+            CallbackInfo callbackInfo
+    ) {
+        ShaderLinkRenderBridge.captureGeometryDepth(((GameRenderer) (Object) this).mainRenderTarget());
+    }
+
+    @Inject(
             method = "render",
             at = @At(
                     value = "INVOKE",
@@ -41,7 +55,6 @@ abstract class GameRendererMixin {
             if (renderLevel && minecraft.level != null) {
                 com.mojang.blaze3d.pipeline.RenderTarget target =
                         ((GameRenderer) (Object) this).mainRenderTarget();
-                ShaderLinkRenderBridge.captureGeometryDepth(target);
                 ShaderLinkRenderBridge.render(target);
             }
         } finally {

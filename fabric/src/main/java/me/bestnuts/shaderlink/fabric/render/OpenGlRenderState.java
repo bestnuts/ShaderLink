@@ -26,7 +26,8 @@ final class OpenGlRenderState {
     static void configureGeometry(
             BlendMode blendMode,
             RenderState renderState,
-            GeometryDepthConvention depthConvention
+            GeometryDepthConvention depthConvention,
+            boolean depthBias
     ) {
         RenderState state = Objects.requireNonNull(renderState, "renderState");
         GeometryDepthConvention convention = Objects.requireNonNull(depthConvention, "depthConvention");
@@ -35,14 +36,18 @@ final class OpenGlRenderState {
         GL11.glDepthRange(convention.rangeNear(), convention.rangeFar());
         GL11.glDepthFunc(depthFunction(depthTest));
         GL11.glDepthMask(state.depthWrite());
-        configureDepthBias(depthTest);
+        configureDepthBias(depthTest, depthBias);
         setEnabled(GL11.GL_CULL_FACE, state.cull());
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
         configureBlend(blendMode);
         configureColorWrite(state.colorWrite());
     }
 
-    private static void configureDepthBias(DepthTest depthTest) {
+    private static void configureDepthBias(DepthTest depthTest, boolean enabled) {
+        if (!enabled) {
+            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+            return;
+        }
         switch (depthTest) {
             case GREATER, GREATER_EQUAL -> {
                 GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);

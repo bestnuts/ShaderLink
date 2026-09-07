@@ -6,6 +6,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
+import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -61,7 +63,9 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             OpenGlRenderState.configureGeometry(
                     renderPass.prepared().definition().blendMode(),
                     renderPass.prepared().definition().renderState(),
-                    depth.convention()
+                    depth.convention(),
+                    renderPass.prepared().definition().type() != RenderPassType.ITEM
+                            || renderPass.prepared().definition().itemRenderMode() != ItemRenderMode.REPLACE
             );
             GL20.glUseProgram(program.id());
             bindGeometry(geometry, program.id());
