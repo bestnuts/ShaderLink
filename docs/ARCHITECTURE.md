@@ -53,5 +53,5 @@ ShaderLink는 리소스팩의 셰이더를 로드하고 적절한 렌더 시점�
 - 지연 재생에는 해당 제출의 pose, projection, texture, uniform 수명이 보존되어야 합니다.
 - 원본을 없앤 뒤 커스텀 렌더가 실패하면 대상이 사라질 수 있습니다. 타입별 fallback을 검증해야 합니다.
 - 원본 Iris 렌더를 대체한 모델에는 원본 셰이더팩의 재질·반사 효과가 자동 승계되지 않습니다.
-- 현재 Iris depth 취득에는 reflection과 호환 Mixin이 있으며, 1.21.11에는 Iris bypass 연동이 있습니다. “Iris 내부 구현에 전혀 의존하지 않는다”는 보장은 성립하지 않습니다.
+- 현재 Iris depth 취득에는 reflection이 있으며, 1.21.11에는 Iris bypass 연동이 있습니다. “Iris 내부 구현에 전혀 의존하지 않는다”는 보장은 성립하지 않습니다.
 - OpenGL 재생 경로가 존재하므로 Vulkan 대응은 백엔드 이름 교체만으로 끝나지 않습니다. Vulkan은 현재 지원·검증 범위 밖입니다.

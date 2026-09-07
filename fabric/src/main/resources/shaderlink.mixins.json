@@ -13,7 +13,6 @@
     "QuadParticleFeatureRendererMixin",
     "RenderPassMixin",
     "TextGlyphRendererMixin",
-    "compat.IrisRenderingPipelineMixin",
     "accessor.GuiRendererInvoker",
     "accessor.RenderSetupAccessor",
     "accessor.RenderTypeAccessor",

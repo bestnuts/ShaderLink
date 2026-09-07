@@ -41,6 +41,7 @@ abstract class GameRendererMixin {
             if (renderLevel && minecraft.level != null) {
                 com.mojang.blaze3d.pipeline.RenderTarget target =
                         ((GameRenderer) (Object) this).mainRenderTarget();
+                ShaderLinkRenderBridge.captureGeometryDepth(target);
                 ShaderLinkRenderBridge.render(target);
             }
         } finally {
