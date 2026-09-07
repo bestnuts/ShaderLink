@@ -15,15 +15,18 @@ final class PostCompositeEntityModelSubmission implements EntityModelSubmission 
 
     private final EntityPostCompositeReplay replay;
     private final List<CompiledRenderPass> passes;
+    private final boolean captureDepth;
 
     PostCompositeEntityModelSubmission(
             EntityPostCompositeReplay replay,
-            List<ScheduledRenderPass> passes
+            List<ScheduledRenderPass> passes,
+            boolean captureDepth
     ) {
         this.replay = Objects.requireNonNull(replay, "replay");
         this.passes = List.copyOf(Objects.requireNonNull(passes, "passes")).stream()
                 .map(ScheduledRenderPass::pass)
                 .toList();
+        this.captureDepth = captureDepth;
     }
 
     @Override
@@ -40,17 +43,7 @@ final class PostCompositeEntityModelSubmission implements EntityModelSubmission 
             int outlineColor,
             ModelFeatureRenderer.CrumblingOverlay crumblingOverlay
     ) {
-        replay.capture(
-                model,
-                state,
-                poseStack,
-                renderType,
-                light,
-                overlay,
-                color,
-                sprite,
-                crumblingOverlay,
-                passes
-        );
+        if (captureDepth) replay.captureDepth(model, state, poseStack, renderType, light, overlay, color, sprite, crumblingOverlay);
+        if (!passes.isEmpty()) replay.capture(model, state, poseStack, renderType, light, overlay, color, sprite, crumblingOverlay, passes);
     }
 }

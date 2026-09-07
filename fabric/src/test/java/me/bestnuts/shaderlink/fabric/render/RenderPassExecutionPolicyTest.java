@@ -22,6 +22,7 @@ class RenderPassExecutionPolicyTest {
             assertTrue(policy.allowsItem(context));
             assertFalse(policy.replaysItemAfterComposite(context));
         }
+        assertFalse(policy.capturesAvatarDepth());
     }
 
     @Test
@@ -53,6 +54,7 @@ class RenderPassExecutionPolicyTest {
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
         assertFalse(policy.allowsItem(ItemDisplayContext.FIXED));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+        assertTrue(policy.capturesAvatarDepth());
     }
 
     @Test
@@ -64,6 +66,7 @@ class RenderPassExecutionPolicyTest {
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
         assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+        assertTrue(policy.capturesAvatarDepth());
     }
 
     @Test
@@ -87,5 +90,6 @@ class RenderPassExecutionPolicyTest {
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
+        assertFalse(policy.capturesAvatarDepth());
     }
 }

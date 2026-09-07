@@ -26,10 +26,26 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
 
     static OpenGlRuntimeProgram compile(PreparedRenderPass pass) {
         PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
+        return compile(
+                renderPass.program().vertexSource().content(),
+                renderPass.program().fragmentSource().content(),
+                renderPass.program().bindings().samplerNames(),
+                renderPass.program().bindings().uniformBlockNames(),
+                renderPass.definition().name()
+        );
+    }
+
+    static OpenGlRuntimeProgram compile(
+            String vertexSource,
+            String fragmentSource,
+            List<String> samplers,
+            List<String> uniformBlocks,
+            String label
+    ) {
         int vertex = compileShader(
                 GL20.GL_VERTEX_SHADER,
-                renderPass.program().vertexSource().content(),
-                renderPass.definition().name() + " vertex"
+                vertexSource,
+                label + " vertex"
         );
         int fragment = 0;
         int program = 0;
@@ -37,8 +53,8 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
         try {
             fragment = compileShader(
                     GL20.GL_FRAGMENT_SHADER,
-                    renderPass.program().fragmentSource().content(),
-                    renderPass.definition().name() + " fragment"
+                    fragmentSource,
+                    label + " fragment"
             );
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, vertex);
@@ -46,14 +62,14 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
             GL20.glLinkProgram(program);
             if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == GL20.GL_FALSE) {
                 throw new IllegalStateException(
-                        "OpenGL program link failed for " + renderPass.definition().name() + ": "
+                        "OpenGL program link failed for " + label + ": "
                                 + GL20.glGetProgramInfoLog(program)
                 );
             }
 
-            List<String> samplers = activeSamplers(program, renderPass);
-            List<String> uniformBlocks = activeUniformBlocks(program, renderPass);
-            return new OpenGlRuntimeProgram(program, samplers, uniformBlocks);
+            List<String> activeSamplers = activeSamplers(program, samplers);
+            List<String> activeUniformBlocks = activeUniformBlocks(program, uniformBlocks);
+            return new OpenGlRuntimeProgram(program, activeSamplers, activeUniformBlocks);
         } catch (RuntimeException exception) {
             if (program != 0) {
                 GL20.glDeleteProgram(program);
@@ -94,8 +110,8 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
         return shader;
     }
 
-    private static List<String> activeSamplers(int program, PreparedRenderPass pass) {
-        List<String> declared = pass.program().bindings().samplerNames();
+    private static List<String> activeSamplers(int program, List<String> samplerNames) {
+        List<String> declared = List.copyOf(samplerNames);
         int previousProgram = GL20.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         try {
             GL20.glUseProgram(program);
@@ -112,8 +128,8 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
         return List.copyOf(declared);
     }
 
-    private static List<String> activeUniformBlocks(int program, PreparedRenderPass pass) {
-        List<String> declared = pass.program().bindings().uniformBlockNames();
+    private static List<String> activeUniformBlocks(int program, List<String> uniformBlockNames) {
+        List<String> declared = List.copyOf(uniformBlockNames);
         for (int binding = 0; binding < declared.size(); binding++) {
             String name = declared.get(binding);
             int index = GL31.glGetUniformBlockIndex(program, name);

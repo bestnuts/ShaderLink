@@ -52,19 +52,30 @@ public final class EntityPipelineRenderer {
     }
 
     public SubmitNodeCollector intercept(SubmitNodeCollector collector) {
+        return intercept(collector, false);
+    }
+
+    public SubmitNodeCollector intercept(SubmitNodeCollector collector, boolean captureAvatarDepth) {
         SubmitNodeCollector delegate = Objects.requireNonNull(collector, "collector");
         List<ScheduledRenderPass> current = passes;
-        if (current.isEmpty()) {
-            return delegate;
-        }
+        boolean captureDepth = captureAvatarDepth
+                && postCompositeReplay != null
+                && executionPolicy.capturesAvatarDepth();
         if (executionPolicy.replaysAfterComposite(RenderPassType.ENTITY)) {
             EntityPostCompositeReplay replay = requirePostCompositeReplay();
-            RenderCompatibilityDiagnostics.instance().executed(RenderPassType.ENTITY);
+            if (!current.isEmpty()) RenderCompatibilityDiagnostics.instance().executed(RenderPassType.ENTITY);
             return new EntitySubmitNodeCollector(
                     delegate,
-                    new PostCompositeEntityModelSubmission(replay, current)
+                    new PostCompositeEntityModelSubmission(replay, current, captureDepth)
             );
         }
+        if (captureDepth) {
+            return new EntitySubmitNodeCollector(
+                    delegate,
+                    new PostCompositeEntityModelSubmission(requirePostCompositeReplay(), List.of(), true)
+            );
+        }
+        if (current.isEmpty()) return delegate;
         if (!executionPolicy.allows(RenderPassType.ENTITY)) {
             RenderCompatibilityDiagnostics.instance().skipped(
                     RenderPassType.ENTITY,

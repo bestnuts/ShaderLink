@@ -20,8 +20,12 @@ public final class ShaderLinkEntityRenderBridge {
     }
 
     public static SubmitNodeCollector intercept(SubmitNodeCollector collector) {
+        return intercept(collector, false);
+    }
+
+    public static SubmitNodeCollector intercept(SubmitNodeCollector collector, boolean captureAvatarDepth) {
         EntityPipelineRenderer current = renderer;
-        return current == null ? collector : current.intercept(collector);
+        return current == null ? collector : current.intercept(collector, captureAvatarDepth);
     }
 
     public static synchronized void uninstall(EntityPipelineRenderer entityRenderer) {

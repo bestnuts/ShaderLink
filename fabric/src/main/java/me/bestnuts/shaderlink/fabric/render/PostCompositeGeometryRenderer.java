@@ -27,6 +27,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     private final @Nullable BlockDepthPrepass blockDepthPrepass;
     private final GeometryDepthSource depthSource;
     private final List<GeometryReplayMesh> meshes = new ArrayList<>();
+    private final List<GeometryReplayMesh> avatarDepthMeshes = new ArrayList<>();
     private final Map<ItemBatchKey, ItemGeometryBatch> itemBatches = new LinkedHashMap<>();
     private boolean failed;
     private boolean closed;
@@ -69,6 +70,16 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         meshes.add(mesh);
     }
 
+    void addAvatarDepth(@Nullable GeometryReplayMesh mesh) {
+        requireOpen();
+        if (mesh == null) return;
+        if (failed) {
+            mesh.close();
+            return;
+        }
+        avatarDepthMeshes.add(mesh);
+    }
+
     void addItemQuad(
             ItemDisplayContext displayContext,
             RenderType sourceType,
@@ -93,6 +104,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     public void beginFrame() {
         requireOpen();
         clearMeshes();
+        clearAvatarDepthMeshes();
         clearItemBatches();
         bindings.beginFrame();
         depthSource.beginFrame();
@@ -107,11 +119,17 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         requireOpen();
         if (failed) {
             clearMeshes();
+            clearAvatarDepthMeshes();
+            clearItemBatches();
             return;
         }
         try {
+            boolean hasItems = !itemBatches.isEmpty();
             flushItemBatches();
             GeometryDepthAttachment depth = resolveDepth(target);
+            if (hasItems) {
+                for (GeometryReplayMesh mesh : avatarDepthMeshes) device.drawDepth(mesh.mesh(), depth, mesh.state());
+            }
             for (GeometryReplayMesh mesh : meshes) {
                 for (CompiledRenderPass pass : mesh.passes()) {
                     device.draw(
@@ -127,6 +145,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             disable("geometry", exception);
         } finally {
             clearMeshes();
+            clearAvatarDepthMeshes();
             clearItemBatches();
         }
     }
@@ -163,6 +182,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     public void reset() {
         requireOpen();
         clearMeshes();
+        clearAvatarDepthMeshes();
         clearItemBatches();
         bindings.beginFrame();
         failed = false;
@@ -189,6 +209,20 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         if (failure != null) {
             throw failure;
         }
+    }
+
+    private void clearAvatarDepthMeshes() {
+        RuntimeException failure = null;
+        for (GeometryReplayMesh mesh : avatarDepthMeshes) {
+            try {
+                mesh.close();
+            } catch (RuntimeException exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
+            }
+        }
+        avatarDepthMeshes.clear();
+        if (failure != null) throw failure;
     }
 
     private void flushItemBatches() {
@@ -251,6 +285,12 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
                 clearMeshes();
             } catch (RuntimeException exception) {
                 failure = exception;
+            }
+            try {
+                clearAvatarDepthMeshes();
+            } catch (RuntimeException exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
             }
             try {
                 clearItemBatches();

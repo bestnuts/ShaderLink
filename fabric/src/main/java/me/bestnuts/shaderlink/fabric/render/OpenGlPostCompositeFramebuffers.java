@@ -53,6 +53,28 @@ final class OpenGlPostCompositeFramebuffers implements AutoCloseable {
         GL11.glViewport(0, 0, output.width, output.height);
     }
 
+    void bindDepthOutput(GeometryDepthAttachment depth) {
+        GeometryDepthAttachment output = Objects.requireNonNull(depth, "depth");
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, renderFramebuffer);
+        GL30.glFramebufferTexture2D(
+                GL30.GL_DRAW_FRAMEBUFFER,
+                GL30.GL_COLOR_ATTACHMENT0,
+                GL11.GL_TEXTURE_2D,
+                0,
+                0
+        );
+        GL30.glFramebufferTexture2D(
+                GL30.GL_DRAW_FRAMEBUFFER,
+                GL30.GL_DEPTH_ATTACHMENT,
+                GL11.GL_TEXTURE_2D,
+                output.texture(),
+                output.mipLevel()
+        );
+        GL11.glDrawBuffer(GL11.GL_NONE);
+        requireComplete(GL30.GL_DRAW_FRAMEBUFFER, "depth render");
+        GL11.glViewport(0, 0, output.width(), output.height());
+    }
+
     void copy(RenderTarget source, RenderTarget destination) {
         RenderTarget input = Objects.requireNonNull(source, "source");
         RenderTarget output = Objects.requireNonNull(destination, "destination");

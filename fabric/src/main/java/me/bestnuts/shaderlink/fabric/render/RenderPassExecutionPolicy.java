@@ -59,4 +59,8 @@ public final class RenderPassExecutionPolicy {
                 && (shaderPackState.active() || batchWorldItems)
                 && displayContext != ItemDisplayContext.GUI;
     }
+
+    public boolean capturesAvatarDepth() {
+        return replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+    }
 }
