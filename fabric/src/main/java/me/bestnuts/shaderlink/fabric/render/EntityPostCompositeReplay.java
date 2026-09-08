@@ -3,8 +3,6 @@ package me.bestnuts.shaderlink.fabric.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -66,11 +64,10 @@ final class EntityPostCompositeReplay {
             ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay
     ) {
         if (!renderer.available()) return;
-        if (!(model instanceof PlayerModel playerModel) || !(state instanceof AvatarRenderState avatarState)) return;
         try {
-            renderer.addAvatarDepth(capture.captureArms(
-                    playerModel,
-                    avatarState,
+            renderer.addAvatarDepth(capture.capture(
+                    model,
+                    state,
                     poseStack,
                     renderType,
                     light,

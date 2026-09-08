@@ -6,10 +6,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
-import me.bestnuts.shaderlink.fabric.binding.TextureBinding;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
-import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -36,20 +34,13 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
                 mat4 ProjMat;
             };
             in vec3 Position;
-            in vec2 UV0;
-            out vec2 texCoord;
             void main() {
                 gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-                texCoord = UV0;
             }
             """;
     private static final String DEPTH_FRAGMENT_SHADER = """
             #version 330
-            uniform sampler2D Sampler0;
-            in vec2 texCoord;
-            void main() {
-                if (texture(Sampler0, texCoord).a < 0.1) discard;
-            }
+            void main() {}
             """;
 
     private final OpenGlRuntimeProgramCache programs = new OpenGlRuntimeProgramCache();
@@ -119,14 +110,9 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
         MeshData.DrawState drawState = geometry.drawState();
         int vertexCount = drawState.vertexCount();
         if (vertexCount == 0) return;
-        PreparedRenderType.Texture texture = replayState.textures().stream()
-                .filter(binding -> binding.name().equals("Sampler0"))
-                .findFirst()
-                .orElse(null);
-        if (texture == null) return;
 
         OpenGlRuntimeProgram program = depthProgram();
-        OpenGlStateSnapshot state = OpenGlStateSnapshot.capture(1, 2);
+        OpenGlStateSnapshot state = OpenGlStateSnapshot.capture(0, 2);
         try {
             framebuffers().bindDepthOutput(depth);
             GL11.glEnable(GL11.GL_DEPTH_TEST);
@@ -140,10 +126,6 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
             GL20.glUseProgram(program.id());
             bindGeometry(geometry, program.id());
-            OpenGlRuntimeBindings.bindTextures(
-                    program.samplers(),
-                    Map.of("Sampler0", new TextureBinding(texture.textureView(), texture.sampler()))
-            );
             OpenGlRuntimeBindings.bindUniformBlocks(
                     program.uniformBlocks(),
                     Map.of(
@@ -220,7 +202,7 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             depthProgram = OpenGlRuntimeProgram.compile(
                     DEPTH_VERTEX_SHADER,
                     DEPTH_FRAGMENT_SHADER,
-                    List.of("Sampler0"),
+                    List.of(),
                     List.of("DynamicTransforms", "Projection"),
                     "avatar depth"
             );
