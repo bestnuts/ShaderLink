@@ -60,7 +60,8 @@ public final class EntityPipelineRenderer {
         List<ScheduledRenderPass> current = passes;
         boolean captureDepth = captureAvatarDepth
                 && postCompositeReplay != null
-                && executionPolicy.capturesAvatarDepth();
+                && executionPolicy.capturesAvatarDepth()
+                && postCompositeReplay.needsAvatarDepth();
         if (executionPolicy.replaysAfterComposite(RenderPassType.ENTITY)) {
             EntityPostCompositeReplay replay = requirePostCompositeReplay();
             if (!current.isEmpty()) RenderCompatibilityDiagnostics.instance().executed(RenderPassType.ENTITY);

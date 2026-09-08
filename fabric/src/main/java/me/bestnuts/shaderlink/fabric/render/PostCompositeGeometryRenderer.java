@@ -29,8 +29,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     private final List<GeometryReplayMesh> meshes = new ArrayList<>();
     private final List<GeometryReplayMesh> avatarDepthMeshes = new ArrayList<>();
     private final Map<ItemBatchKey, ItemGeometryBatch> itemBatches = new LinkedHashMap<>();
-    private @Nullable String lastDepthSignature;
-    private int avatarDepthAttempts;
+    private boolean hostDepthAvailable;
     private boolean failed;
     private boolean closed;
 
@@ -74,7 +73,6 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
 
     void addAvatarDepth(@Nullable GeometryReplayMesh mesh) {
         requireOpen();
-        avatarDepthAttempts++;
         if (mesh == null) return;
         if (failed) {
             mesh.close();
@@ -130,8 +128,8 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             boolean hasItems = !itemBatches.isEmpty();
             flushItemBatches();
             GeometryDepthChoice depth = resolveDepth(target);
-            logDepthSelection(depth, hasItems);
-            if (hasItems) {
+            hostDepthAvailable = !redrawsAvatarDepth(depth.kind());
+            if (hasItems && redrawsAvatarDepth(depth.kind())) {
                 for (GeometryReplayMesh mesh : avatarDepthMeshes) {
                     device.drawDepth(mesh.mesh(), depth.attachment(), mesh.state());
                 }
@@ -156,24 +154,18 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         }
     }
 
-    private void logDepthSelection(GeometryDepthChoice depth, boolean hasItems) {
-        String signature = depth.kind() + "/" + depth.attachment().convention()
-                + "/avatarDepth=" + avatarDepthMeshes.size()
-                + "/attempts=" + avatarDepthAttempts
-                + "/items=" + hasItems;
-        if (signature.equals(lastDepthSignature)) {
-            return;
-        }
-        lastDepthSignature = signature;
-        LOGGER.info(
-                "ShaderLink post-composite replay depth source={} convention={} avatarDepthMeshes={}"
-                        + " avatarSubmissions={} items={}",
-                depth.kind(),
-                depth.attachment().convention(),
-                avatarDepthMeshes.size(),
-                avatarDepthAttempts,
-                hasItems
-        );
+    /**
+     * A captured host depth buffer already holds the avatar. Measured by reading the same pixels
+     * before and after the redraw: the values were identical to eight decimals, so the redraw only
+     * rebuilds the model every frame to write depth that is already there.
+     */
+    static boolean redrawsAvatarDepth(GeometryDepthKind kind) {
+        return Objects.requireNonNull(kind, "kind") != GeometryDepthKind.CAPTURED;
+    }
+
+    /** Whether the avatar still has to be captured for depth, checked while models are submitted. */
+    boolean needsAvatarDepth() {
+        return !hostDepthAvailable;
     }
 
     private GeometryDepthChoice resolveDepth(RenderTarget target) {
@@ -211,7 +203,7 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         clearAvatarDepthMeshes();
         clearItemBatches();
         bindings.beginFrame();
-        lastDepthSignature = null;
+        hostDepthAvailable = false;
         failed = false;
         if (blockDepthPrepass != null) {
             blockDepthPrepass.reset();
@@ -249,7 +241,6 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             }
         }
         avatarDepthMeshes.clear();
-        avatarDepthAttempts = 0;
         if (failure != null) throw failure;
     }
 

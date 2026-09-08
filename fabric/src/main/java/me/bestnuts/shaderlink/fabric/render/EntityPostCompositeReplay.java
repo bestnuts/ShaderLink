@@ -52,6 +52,10 @@ final class EntityPostCompositeReplay {
         }
     }
 
+    boolean needsAvatarDepth() {
+        return renderer.needsAvatarDepth();
+    }
+
     <S> void captureDepth(
             Model<? super S> model,
             S state,
