@@ -91,7 +91,7 @@ public final class ItemPipelineRenderer {
             return replaceOriginal;
         }
         if (!executionPolicy.allowsItem(context)) {
-            if (!passes.isEmpty()) {
+            if (!matching.isEmpty()) {
                 RenderCompatibilityDiagnostics.instance().skippedItem(
                         context,
                         RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON

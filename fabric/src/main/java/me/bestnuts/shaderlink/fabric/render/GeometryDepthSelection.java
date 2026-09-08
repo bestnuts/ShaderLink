@@ -9,19 +9,19 @@ final class GeometryDepthSelection {
     private GeometryDepthSelection() {
     }
 
-    static GeometryDepthAttachment resolve(
+    static GeometryDepthChoice resolve(
             @Nullable GeometryDepthAttachment captured,
             GeometryDepthAttachment output,
             @Nullable GeometryDepthAttachment prepass,
             GeometryDepthFallback fallback
     ) {
         if (captured != null) {
-            return captured;
+            return new GeometryDepthChoice(captured, GeometryDepthKind.CAPTURED);
         }
         GeometryDepthAttachment outputDepth = Objects.requireNonNull(output, "output");
-        return Objects.requireNonNull(fallback, "fallback") == GeometryDepthFallback.PREPASS
-                && prepass != null
-                ? prepass
-                : outputDepth;
+        if (Objects.requireNonNull(fallback, "fallback") == GeometryDepthFallback.PREPASS && prepass != null) {
+            return new GeometryDepthChoice(prepass, GeometryDepthKind.PREPASS);
+        }
+        return new GeometryDepthChoice(outputDepth, GeometryDepthKind.OUTPUT);
     }
 }

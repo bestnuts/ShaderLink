@@ -6,8 +6,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
+import me.bestnuts.shaderlink.fabric.binding.TextureBinding;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -34,18 +36,31 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
                 mat4 ProjMat;
             };
             in vec3 Position;
+            in vec2 UV0;
+            out vec2 texCoord;
             void main() {
                 gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+                texCoord = UV0;
             }
             """;
     private static final String DEPTH_FRAGMENT_SHADER = """
             #version 330
+            in vec2 texCoord;
             void main() {}
+            """;
+    private static final String CUTOUT_DEPTH_FRAGMENT_SHADER = """
+            #version 330
+            uniform sampler2D Sampler0;
+            in vec2 texCoord;
+            void main() {
+                if (texture(Sampler0, texCoord).a < 0.1) discard;
+            }
             """;
 
     private final OpenGlRuntimeProgramCache programs = new OpenGlRuntimeProgramCache();
     private @Nullable OpenGlPostCompositeFramebuffers framebuffers;
     private @Nullable OpenGlRuntimeProgram depthProgram;
+    private @Nullable OpenGlRuntimeProgram cutoutDepthProgram;
     private int vertexArray;
     private int vertexBuffer;
     private int indexBuffer;
@@ -88,8 +103,10 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
                     renderPass.prepared().definition().blendMode(),
                     renderPass.prepared().definition().renderState(),
                     depth.convention(),
-                    renderPass.prepared().definition().type() != RenderPassType.ITEM
-                            || renderPass.prepared().definition().itemRenderMode() != ItemRenderMode.REPLACE
+                    biasesReplayedGeometry(
+                            renderPass.prepared().definition().type(),
+                            renderPass.prepared().definition().itemRenderMode()
+                    )
             );
             GL20.glUseProgram(program.id());
             bindGeometry(geometry, program.id());
@@ -111,8 +128,12 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
         int vertexCount = drawState.vertexCount();
         if (vertexCount == 0) return;
 
-        OpenGlRuntimeProgram program = depthProgram();
-        OpenGlStateSnapshot state = OpenGlStateSnapshot.capture(0, 2);
+        PreparedRenderType.Texture texture = replayState.textures().stream()
+                .filter(binding -> binding.name().equals("Sampler0"))
+                .findFirst()
+                .orElse(null);
+        OpenGlRuntimeProgram program = texture == null ? depthProgram() : cutoutDepthProgram();
+        OpenGlStateSnapshot state = OpenGlStateSnapshot.capture(program.samplers().size(), 2);
         try {
             framebuffers().bindDepthOutput(depth);
             GL11.glEnable(GL11.GL_DEPTH_TEST);
@@ -123,9 +144,19 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glPolygonOffset(
+                    occluderOffsetFactor(depth.convention()),
+                    occluderOffsetUnits(depth.convention())
+            );
             GL20.glUseProgram(program.id());
             bindGeometry(geometry, program.id());
+            if (texture != null) {
+                OpenGlRuntimeBindings.bindTextures(
+                        program.samplers(),
+                        Map.of("Sampler0", new TextureBinding(texture.textureView(), texture.sampler()))
+                );
+            }
             OpenGlRuntimeBindings.bindUniformBlocks(
                     program.uniformBlocks(),
                     Map.of(
@@ -136,6 +167,7 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             ensureIndices(vertexCount, false);
             GL11.glDrawElements(GL11.GL_TRIANGLES, vertexCount / 4 * 6, GL11.GL_UNSIGNED_INT, 0L);
         } finally {
+            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
             state.restore();
         }
     }
@@ -197,6 +229,29 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
         return framebuffers;
     }
 
+    /**
+     * A replaced item pass omits the original submission, so it has nothing to fight in the depth
+     * buffer and must not be pulled towards the camera. Every other replayed pass draws alongside
+     * geometry that is already in the depth buffer and is biased away from it.
+     */
+    static boolean biasesReplayedGeometry(RenderPassType type, ItemRenderMode itemRenderMode) {
+        Objects.requireNonNull(type, "type");
+        return type != RenderPassType.ITEM
+                || Objects.requireNonNull(itemRenderMode, "itemRenderMode") != ItemRenderMode.REPLACE;
+    }
+
+    static float occluderOffsetFactor(GeometryDepthConvention convention) {
+        return Objects.requireNonNull(convention, "convention") == GeometryDepthConvention.STANDARD
+                ? 1.0f
+                : -1.0f;
+    }
+
+    static float occluderOffsetUnits(GeometryDepthConvention convention) {
+        return Objects.requireNonNull(convention, "convention") == GeometryDepthConvention.STANDARD
+                ? 16.0f
+                : -16.0f;
+    }
+
     private OpenGlRuntimeProgram depthProgram() {
         if (depthProgram == null) {
             depthProgram = OpenGlRuntimeProgram.compile(
@@ -208,6 +263,19 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             );
         }
         return depthProgram;
+    }
+
+    private OpenGlRuntimeProgram cutoutDepthProgram() {
+        if (cutoutDepthProgram == null) {
+            cutoutDepthProgram = OpenGlRuntimeProgram.compile(
+                    DEPTH_VERTEX_SHADER,
+                    CUTOUT_DEPTH_FRAGMENT_SHADER,
+                    List.of("Sampler0"),
+                    List.of("DynamicTransforms", "Projection"),
+                    "avatar depth cutout"
+            );
+        }
+        return cutoutDepthProgram;
     }
 
     private void requireOpen() {
@@ -225,6 +293,10 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             if (depthProgram != null) {
                 depthProgram.close();
                 depthProgram = null;
+            }
+            if (cutoutDepthProgram != null) {
+                cutoutDepthProgram.close();
+                cutoutDepthProgram = null;
             }
             if (framebuffers != null) {
                 framebuffers.close();

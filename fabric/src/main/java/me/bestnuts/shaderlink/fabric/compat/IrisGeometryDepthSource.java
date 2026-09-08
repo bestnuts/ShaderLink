@@ -96,7 +96,7 @@ final class IrisGeometryDepthSource implements GeometryDepthSource {
                 depth.fboMipLevel(),
                 capturedWidth,
                 capturedHeight,
-                GeometryDepthConvention.REVERSED
+                GeometryDepthConvention.STANDARD
         );
     }
 

@@ -2,6 +2,7 @@ package me.bestnuts.shaderlink.fabric.render;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 final class GeometryDepthSelectionTest {
@@ -12,50 +13,47 @@ final class GeometryDepthSelectionTest {
 
     @Test
     void prefersCapturedDepth() {
-        assertSame(
+        GeometryDepthChoice choice = GeometryDepthSelection.resolve(
                 captured,
-                GeometryDepthSelection.resolve(
-                        captured,
-                        output,
-                        prepass,
-                        GeometryDepthFallback.PREPASS
-                )
+                output,
+                prepass,
+                GeometryDepthFallback.PREPASS
         );
+        assertSame(captured, choice.attachment());
+        assertEquals(GeometryDepthKind.CAPTURED, choice.kind());
     }
 
     @Test
     void usesOutputDepthWithoutExternalPipeline() {
-        assertSame(
+        GeometryDepthChoice choice = GeometryDepthSelection.resolve(
+                null,
                 output,
-                GeometryDepthSelection.resolve(
-                        null,
-                        output,
-                        prepass,
-                        GeometryDepthFallback.OUTPUT
-                )
+                prepass,
+                GeometryDepthFallback.OUTPUT
         );
+        assertSame(output, choice.attachment());
+        assertEquals(GeometryDepthKind.OUTPUT, choice.kind());
     }
 
     @Test
     void usesPrepassWhenExternalCaptureIsUnavailable() {
-        assertSame(
-                prepass,
-                GeometryDepthSelection.resolve(
-                        null,
-                        output,
-                        prepass,
-                        GeometryDepthFallback.PREPASS
-                )
-        );
-        assertSame(
+        GeometryDepthChoice choice = GeometryDepthSelection.resolve(
+                null,
                 output,
-                GeometryDepthSelection.resolve(
-                        null,
-                        output,
-                        null,
-                        GeometryDepthFallback.PREPASS
-                )
+                prepass,
+                GeometryDepthFallback.PREPASS
         );
+        assertSame(prepass, choice.attachment());
+        assertEquals(GeometryDepthKind.PREPASS, choice.kind());
+
+        GeometryDepthChoice withoutPrepass = GeometryDepthSelection.resolve(
+                null,
+                output,
+                null,
+                GeometryDepthFallback.PREPASS
+        );
+        assertSame(output, withoutPrepass.attachment());
+        assertEquals(GeometryDepthKind.OUTPUT, withoutPrepass.kind());
     }
 
     private GeometryDepthAttachment attachment(int texture) {
