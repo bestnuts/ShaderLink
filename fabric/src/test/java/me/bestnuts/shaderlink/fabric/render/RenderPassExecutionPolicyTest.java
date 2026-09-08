@@ -5,6 +5,7 @@ import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -91,5 +92,14 @@ class RenderPassExecutionPolicyTest {
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.FIXED));
         assertFalse(policy.capturesAvatarDepth());
+        assertEquals(RenderPassExecutionPolicy.SHADOW_PASS_REASON, policy.skipReason());
+    }
+
+    @Test
+    void reportsAnActiveShaderPackOutsideTheShadowPass() {
+        assertEquals(
+                RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON,
+                new RenderPassExecutionPolicy(() -> true).skipReason()
+        );
     }
 }

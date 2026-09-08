@@ -92,10 +92,7 @@ public final class ItemPipelineRenderer {
         }
         if (!executionPolicy.allowsItem(context)) {
             if (!matching.isEmpty()) {
-                RenderCompatibilityDiagnostics.instance().skippedItem(
-                        context,
-                        RenderPassExecutionPolicy.ACTIVE_SHADER_PACK_REASON
-                );
+                RenderCompatibilityDiagnostics.instance().skippedItem(context, executionPolicy.skipReason());
             }
             return false;
         }

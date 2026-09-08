@@ -11,6 +11,7 @@ import java.util.Set;
 public final class RenderPassExecutionPolicy {
 
     public static final String ACTIVE_SHADER_PACK_REASON = "active shader pack blocks world custom passes";
+    public static final String SHADOW_PASS_REASON = "shader pack shadow pass does not replay custom geometry";
 
     private static final Set<RenderPassType> ACTIVE_SHADER_PACK_TYPES = EnumSet.of(
             RenderPassType.FULLSCREEN,
@@ -46,6 +47,15 @@ public final class RenderPassExecutionPolicy {
         return shaderPackState.active()
                 && !shaderPackState.renderingShadowPass()
                 && (passType == RenderPassType.ENTITY || passType == RenderPassType.LINE);
+    }
+
+    public boolean renderingShadowPass() {
+        return shaderPackState.renderingShadowPass();
+    }
+
+    /** Why a world pass was not executed, so a shadow pass is not reported as a shader pack block. */
+    public String skipReason() {
+        return renderingShadowPass() ? SHADOW_PASS_REASON : ACTIVE_SHADER_PACK_REASON;
     }
 
     public boolean allowsItem(ItemDisplayContext context) {
