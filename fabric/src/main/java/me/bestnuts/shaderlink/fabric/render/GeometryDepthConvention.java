@@ -6,7 +6,7 @@ import java.util.Objects;
 
 public enum GeometryDepthConvention {
     REVERSED(0.0, 1.0),
-    STANDARD(1.0, 0.0);
+    STANDARD(0.0, 1.0);
 
     private final double rangeNear;
     private final double rangeFar;
@@ -16,6 +16,10 @@ public enum GeometryDepthConvention {
         this.rangeFar = rangeFar;
     }
 
+    /**
+     * The host supplies the projection along with the depth buffer, so clip depth already matches the
+     * buffer and the range stays identity. Only the comparison is adapted.
+     */
     DepthTest adapt(DepthTest depthTest) {
         DepthTest test = Objects.requireNonNull(depthTest, "depthTest");
         if (this == REVERSED) {

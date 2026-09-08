@@ -29,8 +29,8 @@ final class GeometryDepthConventionTest {
                 DepthTest.ALWAYS,
                 GeometryDepthConvention.STANDARD.adapt(DepthTest.ALWAYS)
         );
-        assertEquals(1.0, GeometryDepthConvention.STANDARD.rangeNear());
-        assertEquals(0.0, GeometryDepthConvention.STANDARD.rangeFar());
+        assertEquals(0.0, GeometryDepthConvention.STANDARD.rangeNear());
+        assertEquals(1.0, GeometryDepthConvention.STANDARD.rangeFar());
         assertEquals(0.0, GeometryDepthConvention.REVERSED.rangeNear());
         assertEquals(1.0, GeometryDepthConvention.REVERSED.rangeFar());
     }
