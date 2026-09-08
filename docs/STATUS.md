@@ -11,6 +11,13 @@
 
 이전 대화의 “해결됨”은 다른 버전·셰이더팩·리소스팩에 대한 보장이 아닙니다.
 
+## 자동 검증 기준선
+
+2026-09-08, 커밋 d6d25a7 기준으로 다음을 실행했습니다. 인게임 확인은 포함하지 않습니다.
+
+- `gradlew.bat test --rerun-tasks`: 192개 테스트 통과(실패 0).
+- `gradlew.bat :fabric-1.21.11:compileJava :fabric-26.1:compileJava :fabric-26.2:compileJava`: 통과.
+
 ## 주요 현황
 
 | 항목 | 현재 상태 | 남은 확인 |
