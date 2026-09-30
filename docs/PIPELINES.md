@@ -39,7 +39,7 @@ assets/<namespace>/shaders/include/<name>.glsl
 | priority | 정수, 기본 0. 낮은 값 먼저 실행 |
 | stage | world-stage 타입의 지원 단계만 지정 가능 |
 | state | 렌더 상태. 아래 기본값 참조 |
-| selectors, mode | ITEM 전용. 아래 대체 규칙 참조 |
+| selectors, mode | ITEM, PARTICLE(26.3). 아래 대체 규칙 참조 |
 
 알 수 없는 필드는 오류입니다. 같은 실행 대상에서 priority, pipeline ID, JSON 패스 인덱스 순으로 정렬합니다.
 
@@ -211,9 +211,24 @@ in float ChunkVisibility;
 
 26.3은 텍스트 배경을 텍스트 RenderType의 효과 글리프로 그립니다. 배경도 일반 텍스트 변형으로 처리되며 `IS_BACKGROUND`는 정의되지 않습니다. 배경 정점에는 UV가 있으므로 `Sampler0`을 샘플링하면 배경색이 나옵니다. 이름표도 텍스트 렌더러를 거치므로 TEXT 패스가 적용됩니다.
 
+### PARTICLE
+
+26.3의 PARTICLE 패스는 `selectors`와 `mode`를 받습니다. 선택자는 파티클 정점 색을 검사하는 `vertex_color`와 `all`/`any` 그룹만 쓸 수 있고, alpha는 검사하지 않습니다. 선택자가 있으면 일치하는 파티클만 그리고, 없으면 모든 파티클을 그립니다.
+
+`mode: "replace"`는 일치하는 파티클을 Minecraft의 파티클 그리기에서 뺍니다. 셰이더팩이 켜져 있으면 Iris가 파티클을 자체 프로그램으로 그리므로 바닐라 코어 셰이더를 덮어써도 적용되지 않습니다. 마커처럼 원본을 숨겨야 하는 파티클은 replace로 지정합니다.
+
+```json
+"mode": "replace",
+"selectors": [{"type": "vertex_color", "red": [254]}]
+```
+
+26.2에서 PARTICLE에 선택자나 mode를 쓰면 로드 오류입니다.
+
 ### 반투명과 OIT
 
-26.3은 반투명 지형과 텍스트에 순서 무관 반투명(OIT)을 도입했습니다. ShaderLink가 만든 RenderType은 OIT 파이프라인을 갖지 않으므로 일반 경로로 그려집니다. OIT로 그려지는 반투명 지형 레이어에는 BLOCK 패스가 적용되지 않을 수 있습니다.
+26.3은 반투명 지형과 텍스트에 순서 무관 반투명(OIT)을 도입했습니다. ShaderLink가 만든 RenderType은 OIT 파이프라인을 갖지 않으므로 일반 경로로 그려집니다. OIT로 그려지는 반투명 지형 레이어에는 BLOCK 패스가 적용되지 않을 수 있습니다. 반투명 파티클이 OIT 단계로 그려질 때도 PARTICLE 패스는 적용되지 않습니다.
+
+바닐라 코어 셰이더를 덮어쓰는 팩이 `minecraft:oit.glsl`을 포함하면 OIT 샘플러가 선언되어 PARTICLE 패스에서 거부됩니다. ShaderLink 패스 셰이더에서는 OIT 분기를 빼고 작성합니다.
 
 ## 리로드와 외부 모드
 

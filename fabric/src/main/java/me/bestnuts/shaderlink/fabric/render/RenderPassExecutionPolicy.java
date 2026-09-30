@@ -46,7 +46,9 @@ public final class RenderPassExecutionPolicy {
         RenderPassType passType = Objects.requireNonNull(type, "type");
         return shaderPackState.active()
                 && !shaderPackState.renderingShadowPass()
-                && (passType == RenderPassType.ENTITY || passType == RenderPassType.LINE);
+                && (passType == RenderPassType.ENTITY
+                || passType == RenderPassType.LINE
+                || passType == RenderPassType.PARTICLE);
     }
 
     public boolean renderingShadowPass() {

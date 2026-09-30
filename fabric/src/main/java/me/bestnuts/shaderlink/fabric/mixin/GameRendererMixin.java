@@ -22,15 +22,29 @@ abstract class GameRendererMixin {
             method = "render",
             at = @At(
                     value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/GameRenderer;applyPostEffects()V"
+            )
+    )
+    private void shaderlink$renderWorldPipelines(CallbackInfo callbackInfo) {
+        if (shaderlink$worldRendered()) {
+            ShaderLinkRenderBridge.renderWorld(((GameRenderer) (Object) this).mainRenderTarget());
+        }
+    }
+
+    @Inject(
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V"
             )
     )
-    private void shaderlink$renderPipelines(CallbackInfo callbackInfo) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (ShaderLinkRenderBridge.levelRendered() && minecraft.level != null) {
-            com.mojang.blaze3d.pipeline.RenderTarget target =
-                    ((GameRenderer) (Object) this).mainRenderTarget();
-            ShaderLinkRenderBridge.render(target);
+    private void shaderlink$renderScreenPipelines(CallbackInfo callbackInfo) {
+        if (shaderlink$worldRendered()) {
+            ShaderLinkRenderBridge.renderScreen(((GameRenderer) (Object) this).mainRenderTarget());
         }
+    }
+
+    private boolean shaderlink$worldRendered() {
+        return ShaderLinkRenderBridge.levelRendered() && Minecraft.getInstance().level != null;
     }
 }

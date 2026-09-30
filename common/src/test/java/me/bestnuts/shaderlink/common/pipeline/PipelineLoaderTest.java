@@ -237,7 +237,31 @@ class PipelineLoaderTest {
         assertFailure(
                 pass("entity", "example:main.vsh", ",\"selectors\":[{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]}]"),
                 "$.passes[0]",
-                "only supported for ITEM"
+                "only supported for ITEM and PARTICLE"
+        );
+    }
+
+    @Test
+    void loadsParticleVertexColorSelectorsAndRejectsItemOnlySelectors() {
+        ShaderPipelineDefinition pipeline = load(pass(
+                "particle",
+                "example:main.vsh",
+                ",\"mode\":\"replace\",\"selectors\":{\"any\":[{\"type\":\"vertex_color\",\"red\":[254]}]}"
+        ));
+
+        assertEquals(
+                List.of(new ItemSelectorGroup(false, List.of(new ItemVertexColor(
+                        new ColorRange(254, 254),
+                        new ColorRange(0, 255),
+                        new ColorRange(0, 255)
+                )))),
+                pipeline.passes().getFirst().itemSelectors()
+        );
+        assertEquals(ItemRenderMode.REPLACE, pipeline.passes().getFirst().itemRenderMode());
+        assertFailure(
+                pass("particle", "example:main.vsh", ",\"selectors\":[{\"type\":\"position_y_below\",\"value\":-1000.0}]"),
+                "$.passes[0]",
+                "PARTICLE selectors only support vertex_color"
         );
     }
 

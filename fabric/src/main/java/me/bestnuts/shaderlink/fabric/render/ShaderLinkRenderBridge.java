@@ -21,10 +21,17 @@ public final class ShaderLinkRenderBridge {
         renderer = Objects.requireNonNull(frameRenderer, "frameRenderer");
     }
 
-    public static void render(RenderTarget target) {
+    public static void renderWorld(RenderTarget target) {
         PipelineFrameRenderer current = renderer;
         if (current != null) {
-            current.render(target);
+            current.renderWorld(target);
+        }
+    }
+
+    public static void renderScreen(RenderTarget target) {
+        PipelineFrameRenderer current = renderer;
+        if (current != null) {
+            current.renderScreen(target);
         }
     }
 

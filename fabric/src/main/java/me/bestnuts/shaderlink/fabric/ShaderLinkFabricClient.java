@@ -96,7 +96,8 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final ParticlePipelineRenderer particleRenderer = new ParticlePipelineRenderer(
             compiledPipelineRegistry,
-            executionPolicy
+            executionPolicy,
+            postCompositeGeometryRenderer
     );
     private final GuiPipelineRenderer guiRenderer = new GuiPipelineRenderer(compiledPipelineRegistry);
     private final TextPipelineRenderer textRenderer = new TextPipelineRenderer(compiledPipelineRegistry);

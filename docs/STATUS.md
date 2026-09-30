@@ -35,6 +35,7 @@
 | 26.3 지원 | 구현, 자동 검증, 셰이더 오프라인 컴파일 검증 | 인게임 전 타입 회귀 |
 | 26.3 팩 셰이더 SPIR-V 변환 | 구현, 실제 shaderc로 26.2 팩 컴파일 확인 | 인게임 시각 결과 |
 | 26.3 BLOCK | `renderLayers` 재사용과 멀티드로우 변형으로 재구현 | 드로우 전략별 인게임 확인, OIT 반투명 레이어 |
+| 26.3 PARTICLE | 레이어 텍스처와 인덱스 등록, 셰이더팩 ON 재생, vertex_color 선택자와 replace, 인게임에서 셰이더팩 ON end_of_frame 적용 확인 | replace 후 마커 숨김, 셰이더팩 OFF 회귀, OIT 반투명 파티클 |
 | 26.3 Iris 1.11.7 깊이 | 캡처 깊이 규약을 실측해 REVERSED로 변경, 1인칭 커스텀 ITEM 인게임 확인 | 다른 셰이더팩, ENTITY/LINE 재생 회귀 |
 
 ## Iris 깊이 규약 기록

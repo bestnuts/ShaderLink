@@ -10,6 +10,7 @@
     "LevelRendererMixin",
     "MapRendererMixin",
     "QuadParticleFeatureRendererMixin",
+    "QuadParticleRenderStateMixin",
     "RenderPassMixin",
     "RenderSystemMixin",
     "TextGlyphRendererMixin",
@@ -21,6 +22,7 @@
     "accessor.RenderTypeFeatureRendererInvoker",
     "accessor.SpriteContentsAccessor",
     "accessor.QuadParticlePreparedGroupAccessor",
+    "accessor.QuadParticleStorageInvoker",
     "accessor.TextureBindingAccessor"
   ],
   "injectors": {

@@ -1,5 +1,6 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
 
 import java.util.Objects;
@@ -24,6 +25,10 @@ final class ParticleShaderBindingPolicy {
 
     void validate(PreparedRenderPass pass) {
         PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
+        if (!renderPass.definition().itemSelectors().isEmpty()
+                || renderPass.definition().itemRenderMode() != ItemRenderMode.OVERLAY) {
+            throw new IllegalArgumentException("Particle selectors and mode require Minecraft 26.3 or later");
+        }
         rejectUnsupported(
                 "sampler",
                 renderPass.program().bindings().samplerNames(),

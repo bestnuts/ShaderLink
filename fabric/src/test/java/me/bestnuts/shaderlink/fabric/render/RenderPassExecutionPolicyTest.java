@@ -42,7 +42,7 @@ class RenderPassExecutionPolicyTest {
         assertFalse(policy.allows(RenderPassType.LINE));
         assertFalse(policy.replaysAfterComposite(RenderPassType.BLOCK));
         assertFalse(policy.replaysAfterComposite(RenderPassType.ITEM));
-        assertFalse(policy.replaysAfterComposite(RenderPassType.PARTICLE));
+        assertTrue(policy.replaysAfterComposite(RenderPassType.PARTICLE));
         assertFalse(policy.allows(RenderPassType.ITEM));
         assertFalse(policy.allows(RenderPassType.PARTICLE));
         assertTrue(policy.allowsItem(ItemDisplayContext.GUI));
@@ -87,6 +87,7 @@ class RenderPassExecutionPolicyTest {
 
         assertFalse(policy.replaysAfterComposite(RenderPassType.ENTITY));
         assertFalse(policy.replaysAfterComposite(RenderPassType.LINE));
+        assertFalse(policy.replaysAfterComposite(RenderPassType.PARTICLE));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND));
         assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));

@@ -86,12 +86,25 @@ public record RenderPassDefinition(
         validateStage(type, worldStage);
         validateBlockLayers(type, renderState);
         validateDepthState(type, renderState);
-        if (type != RenderPassType.ITEM && !itemSelectors.isEmpty()) {
-            throw new IllegalArgumentException("item selectors are only supported for ITEM");
+        if (type == RenderPassType.PARTICLE) {
+            if (!itemSelectors.stream().allMatch(RenderPassDefinition::vertexColorOnly)) {
+                throw new IllegalArgumentException("PARTICLE selectors only support vertex_color");
+            }
+        } else if (type != RenderPassType.ITEM && !itemSelectors.isEmpty()) {
+            throw new IllegalArgumentException("selectors are only supported for ITEM and PARTICLE");
         }
-        if (type != RenderPassType.ITEM && itemRenderMode != ItemRenderMode.OVERLAY) {
-            throw new IllegalArgumentException("item render mode is only supported for ITEM");
+        if (type != RenderPassType.ITEM && type != RenderPassType.PARTICLE
+                && itemRenderMode != ItemRenderMode.OVERLAY) {
+            throw new IllegalArgumentException("render mode is only supported for ITEM and PARTICLE");
         }
+    }
+
+    private static boolean vertexColorOnly(ItemSelector selector) {
+        return switch (selector) {
+            case ItemVertexColor ignored -> true;
+            case ItemSelectorGroup group -> group.selectors().stream().allMatch(RenderPassDefinition::vertexColorOnly);
+            default -> false;
+        };
     }
 
     private static void validateDepthState(RenderPassType type, RenderState state) {

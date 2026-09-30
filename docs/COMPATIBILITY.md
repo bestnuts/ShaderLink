@@ -11,7 +11,8 @@
 | item | 직접 제출 또는 최적화 배치 | GUI 직접 경로, world item 재생 |
 | line | outline 대체 | 캡처·재생 구현, 시각 검증 대기 |
 | map | 지도 geometry 대체 | 커스텀 생략, 원본 유지 |
-| block, particle | 지원 훅에 연결 | 커스텀 생략 |
+| particle | 파티클 그룹에 레이어 추가 | 26.3: 캡처·재생. 26.2: 커스텀 생략 |
+| block | 지원 훅에 연결 | 커스텀 생략 |
 | terrain, sky, stars, clouds | 월드 단계 화면 처리 | 커스텀 생략 |
 | gui, gui_textured, text | 지원 UI/글리프 경로 | 지원 경로 유지 |
 
@@ -20,6 +21,8 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 이 표를 1.21.11이나 26.1에 그대로 적용하지 않습니다. [VERSIONS](VERSIONS.md), [MAP](MAPS.md), [LINE](LINES.md)을 함께 참고합니다.
 
 ## 유지보수 경계
+
+26.3에서 합성 후 재생(entity, item, line, particle)은 Minecraft가 후처리 효과를 적용하기 전에 그립니다. `end_of_frame` 같은 후처리가 메인 타겟에서 재생 결과를 읽을 수 있습니다.
 
 셰이더팩 합성 뒤 재생한 모델은 원래 셰이더팩의 재질·반사·그림자 처리를 자동 승계하지 않습니다. 일반 아이템을 보존하려면 ITEM 선택자를 좁혀야 합니다.
 

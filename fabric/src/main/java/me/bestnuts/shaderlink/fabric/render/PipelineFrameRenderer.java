@@ -97,10 +97,22 @@ public final class PipelineFrameRenderer {
     }
 
     public void render(RenderTarget target) {
+        renderWorld(target);
+        renderScreen(target);
+    }
+
+    /**
+     * World passes and replayed geometry belong to the world image, so they are drawn before
+     * Minecraft applies its post effects, which may read the main target (such as end_of_frame).
+     */
+    public void renderWorld(RenderTarget target) {
         renderWorldStage(WorldRenderStage.WORLD_END, target);
         if (geometry != null) {
             geometry.render(target);
         }
+    }
+
+    public void renderScreen(RenderTarget target) {
         fullscreen.render(target);
     }
 
