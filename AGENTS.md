@@ -102,6 +102,7 @@ Mixin 대상 메서드·필드와 `@At(INVOKE)` 호출, Iris 리플렉션 이름
 - 원본을 `replace`로 없앤 뒤 커스텀 렌더가 실패하면 대상이 화면에서 사라집니다. 타입별 fallback을 확인합니다.
 - depth 규약이 버전마다 다릅니다. 26.2/26.3 메인 타겟은 reversed depth(가까울수록 큼, clear=0, geometry 기본 `greater_equal`),
   1.21.11은 `less_equal`이며 백엔드가 `not_equal`/`greater_equal`/`never`를 거부합니다.
-  Iris가 넘겨주는 깊이는 standard 규약이고 투영도 함께 standard입니다. 범위는 항등으로 두고 비교만 바꿉니다.
+  Iris가 넘겨주는 깊이는 26.2(Iris 1.11.2)에서 standard, 26.3(Iris 1.11.7)에서 reversed이며 투영도 같은 규약을 따릅니다.
+  범위는 항등으로 두고 비교만 바꿉니다. 셰이더에서 `gl_Position.z`를 직접 쓰는 팩은 이 차이의 영향을 받습니다.
 - 규약을 의심할 때는 추측하지 말고 깊이 버퍼를 직접 읽습니다. `docs/STATUS.md`의 측정 절차를 따릅니다.
 - Iris depth 취득에는 reflection이, 1.21.11에는 Iris bypass가 있습니다. Iris 내부 변경은 재검증 대상입니다.

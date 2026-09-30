@@ -91,12 +91,14 @@ final class IrisGeometryDepthSource implements GeometryDepthSource {
             return null;
         }
         GlTextureView depth = requireGlTextureView(view);
+        // Iris 1.11.7 keeps Minecraft's reversed depth and only inverts depth reads inside shader
+        // packs, so the captured buffer is reversed like the main target (sky 0, near larger).
         return new GeometryDepthAttachment(
                 depth.glId(),
                 depth.fboMipLevel(),
                 capturedWidth,
                 capturedHeight,
-                GeometryDepthConvention.STANDARD
+                GeometryDepthConvention.REVERSED
         );
     }
 

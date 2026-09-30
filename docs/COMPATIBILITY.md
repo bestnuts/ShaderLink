@@ -25,7 +25,7 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 현재 Iris 연동에는 공개 상태 조회뿐 아니라 depth 취득용 reflection과 1.21.11 bypass가 존재합니다. Iris 내부 구조 변경은 재검증 대상입니다. Vulkan은 지원·검증되지 않았습니다.
 
-Iris 1.11.7(26.3)에서는 reflection 대상 9곳(`IrisApi` 상태 조회, `Iris.getPipelineManager().getPipelineNullable()`, `renderTargets`, `depthSourceFb`, `getDepthTexture()`, `GlFramebuffer.getId()`)이 모두 같은 이름과 타입으로 남아 있고, `depthSourceFb`가 메인 깊이를 붙이는 경로도 그대로임을 바이트코드로 확인했습니다. 캡처 깊이의 규약은 인게임 측정 전입니다.
+Iris 1.11.7(26.3)에서는 reflection 대상 9곳(`IrisApi` 상태 조회, `Iris.getPipelineManager().getPipelineNullable()`, `renderTargets`, `depthSourceFb`, `getDepthTexture()`, `GlFramebuffer.getId()`)이 모두 같은 이름과 타입으로 남아 있고, `depthSourceFb`가 메인 깊이를 붙이는 경로도 그대로임을 바이트코드로 확인했습니다. 캡처 깊이는 26.2와 달리 reversed입니다. Iris 1.11.7이 역방향 깊이를 되돌리지 않고 셰이더팩 내부의 깊이 읽기만 뒤집기 때문이며, 인게임에서 깊이 버퍼를 읽어 확인했습니다.
 
 ## 재현 가능한 확인 절차
 
