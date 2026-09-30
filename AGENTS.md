@@ -1,4 +1,4 @@
-# AGENT.md
+# AGENTS.md
 
 ShaderLink는 리소스팩의 GLSL/JSON으로 렌더 패스를 정의하는 Fabric **클라이언트** 모드입니다.
 작업 전 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)와 [docs/STATUS.md](docs/STATUS.md)를 먼저 읽습니다.
@@ -62,10 +62,20 @@ ShaderLink는 리소스팩의 GLSL/JSON으로 렌더 패스를 정의하는 Fabr
   사람이 화면으로 확인하지 않은 항목을 완료로 옮기지 않습니다.
 - 렌더 동작을 바꾸면 `docs/STATUS.md`의 해당 행과, 계약이 바뀌었으면 `docs/PIPELINES.md`·
   `docs/COMPATIBILITY.md`를 같이 갱신합니다.
-- 커밋 메시지는 한국어 Conventional Commits입니다(`feat:`, `fix:`, `refactor:`, `docs:`).
+- 커밋 메시지는 아래 커밋 규칙을 따릅니다.
 - 기능 추가와 구조 변경은 실제 사용·검증 근거를 바탕으로 합니다. Vulkan, NeoForge,
   미지원 geometry 확장은 현재 범위 밖입니다.
 - 문서는 한국어로 작성하며, 보장할 수 없는 호환성을 단정하지 않습니다.
+
+## 커밋 규칙
+
+- 형식은 `<type>: <제목>`이며 한국어로 씁니다. type은 `feat`, `fix`, `refactor`, `docs`, `test`, `build`, `chore` 중에서 고릅니다.
+- 제목은 무엇을 하는지 평서형 `~한다.`로 끝맺습니다. 예: `feat: AGENTS.md에 커밋 규칙을 정의한다.`
+- 제목은 한 줄로 짧게 쓰고, 이유나 맥락이 필요하면 한 줄을 비운 뒤 본문에 적습니다. 본문도 `~한다` 평서형으로 씁니다.
+- 특수문자는 ASCII 범위 안에서만 씁니다. 화살표, 가운뎃점, 말줄임표, 전각 기호, 이모지를 넣지 않습니다.
+- 작성자를 드러내는 정보를 넣지 않습니다. `Co-Authored-By`, `Signed-off-by` 같은 트레일러, AI 도구나 모델 이름, 생성 도구 링크를 붙이지 않습니다.
+- 디버깅용 로그와 임시 코드는 제거한 뒤 커밋합니다.
+- 한 커밋에는 한 가지 목적만 담습니다. 관련 없는 변경이 작업 트리에 섞여 있으면 필요한 부분만 스테이징합니다.
 
 ## 렌더 코드 함정 (상세는 ARCHITECTURE.md)
 
