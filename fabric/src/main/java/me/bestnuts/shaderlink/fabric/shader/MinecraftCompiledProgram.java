@@ -1,7 +1,7 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 
 import java.util.Map;
@@ -29,13 +29,24 @@ public final class MinecraftCompiledProgram implements CompiledProgram {
     }
 
     public RenderPipeline pipeline() {
-        MinecraftProgramVariant variant = variants.containsKey(MinecraftProgramVariant.DEFAULT)
-                ? MinecraftProgramVariant.DEFAULT
-                : MinecraftProgramVariant.GUI_TEXT;
-        return pipeline(variant);
+        return pipeline(defaultVariant());
     }
 
     public RenderPipeline pipeline(MinecraftProgramVariant variant) {
+        return variant(variant).pipeline();
+    }
+
+    public CompiledRenderPipeline compiledPipeline() {
+        return variant(defaultVariant()).compiled();
+    }
+
+    private MinecraftProgramVariant defaultVariant() {
+        return variants.containsKey(MinecraftProgramVariant.DEFAULT)
+                ? MinecraftProgramVariant.DEFAULT
+                : MinecraftProgramVariant.GUI_TEXT;
+    }
+
+    private PipelineVariant variant(MinecraftProgramVariant variant) {
         if (closed.get()) {
             throw new IllegalStateException("compiled program is closed");
         }
@@ -43,12 +54,12 @@ public final class MinecraftCompiledProgram implements CompiledProgram {
         if (pipeline == null) {
             throw new IllegalArgumentException("Pipeline variant is unavailable: " + variant);
         }
-        return pipeline.pipeline();
+        return pipeline;
     }
 
     @Override
     public boolean isValid() {
-        return !closed.get() && variants.values().stream().allMatch(variant -> variant.compiled().isValid());
+        return !closed.get() && variants.values().stream().allMatch(variant -> !variant.compiled().isClosed());
     }
 
     @Override

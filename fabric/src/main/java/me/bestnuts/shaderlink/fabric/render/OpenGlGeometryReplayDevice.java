@@ -1,7 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
@@ -28,9 +28,9 @@ final class OpenGlGeometryReplayDevice implements AutoCloseable {
             #version 330
             layout(std140) uniform DynamicTransforms {
                 mat4 ModelViewMat;
+                mat4 TextureMat;
                 vec4 ColorModulator;
                 vec3 ModelOffset;
-                mat4 TextureMat;
             };
             layout(std140) uniform Projection {
                 mat4 ProjMat;

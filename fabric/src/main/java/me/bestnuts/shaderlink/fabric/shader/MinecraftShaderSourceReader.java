@@ -1,13 +1,18 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 import me.bestnuts.shaderlink.api.shader.ShaderResource;
 import me.bestnuts.shaderlink.common.shader.ShaderSourceReader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.BiFunction;
 
@@ -19,7 +24,7 @@ public final class MinecraftShaderSourceReader implements ShaderSourceReader {
     public MinecraftShaderSourceReader() {
         this(
                 new MinecraftShaderResourceMapper(),
-                (identifier, type) -> Minecraft.getInstance().getShaderManager().getShader(identifier, type)
+                MinecraftShaderSourceReader::readVanillaShader
         );
     }
 
@@ -29,6 +34,17 @@ public final class MinecraftShaderSourceReader implements ShaderSourceReader {
     ) {
         this.resourceMapper = Objects.requireNonNull(resourceMapper, "resourceMapper");
         this.shaderLookup = Objects.requireNonNull(shaderLookup, "shaderLookup");
+    }
+
+    private static @Nullable String readVanillaShader(Identifier identifier, ShaderType type) {
+        Identifier file = type.idConverter().idToFile(identifier);
+        return Minecraft.getInstance().getResourceManager().getResource(file).map(resource -> {
+            try (InputStream input = resource.open()) {
+                return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        }).orElse(null);
     }
 
     @Override

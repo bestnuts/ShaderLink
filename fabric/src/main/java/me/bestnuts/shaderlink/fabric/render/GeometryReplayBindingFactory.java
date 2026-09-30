@@ -15,7 +15,7 @@ import java.util.Objects;
 final class GeometryReplayBindingFactory {
 
     private final MinecraftUniformBufferManager uniformBuffers;
-    private final Map<CompiledRenderPass, Map<String, com.mojang.blaze3d.buffers.GpuBufferSlice>>
+    private final Map<CompiledRenderPass, Map<String, com.mojang.renderpearl.api.buffers.GpuBufferSlice>>
             frameUniforms = new IdentityHashMap<>();
 
     GeometryReplayBindingFactory(MinecraftUniformBufferManager uniformBuffers) {
@@ -39,7 +39,7 @@ final class GeometryReplayBindingFactory {
             selected.put(samplerName, texture);
         }
         List<String> uniformNames = renderPass.prepared().program().bindings().uniformBlockNames();
-        Map<String, com.mojang.blaze3d.buffers.GpuBufferSlice> uniforms = new LinkedHashMap<>(
+        Map<String, com.mojang.renderpearl.api.buffers.GpuBufferSlice> uniforms = new LinkedHashMap<>(
                 frameUniforms.computeIfAbsent(renderPass, this::resolveFrameUniforms)
         );
         if (uniformNames.contains("DynamicTransforms")) {
@@ -51,7 +51,7 @@ final class GeometryReplayBindingFactory {
         return new PassBindings(uniforms, selected);
     }
 
-    private Map<String, com.mojang.blaze3d.buffers.GpuBufferSlice> resolveFrameUniforms(
+    private Map<String, com.mojang.renderpearl.api.buffers.GpuBufferSlice> resolveFrameUniforms(
             CompiledRenderPass pass
     ) {
         List<String> names = pass.prepared().program().bindings().uniformBlockNames().stream()

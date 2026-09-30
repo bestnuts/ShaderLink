@@ -90,10 +90,20 @@ final class GeometryRenderTypeFactory {
         if (state.shaderlink$sortOnUpload()) {
             builder.sortOnUpload();
         }
+        if (state.shaderlink$forceSolidModelPhase()) {
+            builder.withForcedSolidModelPhase();
+        }
+        String outlineTexture = state.shaderlink$outlineTextureName();
+        if (outlineTexture == null) {
+            builder.setOutline(state.shaderlink$outlineProperty());
+        } else {
+            builder.setOutline(state.shaderlink$outlineProperty(), outlineTexture);
+        }
 
+        // The original's order-independent transparency pipelines are not copied. A render type that
+        // carries them is drawn through those vanilla pipelines instead of the ShaderLink one.
         RenderSetup setup = builder
                 .setLayeringTransform(state.shaderlink$layeringTransform())
-                .setOutputTarget(state.shaderlink$outputTarget())
                 .setTextureTransform(state.shaderlink$textureTransform())
                 .createRenderSetup();
         String name = namePrefix + pass.prepared().definition().name();

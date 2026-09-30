@@ -4,9 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.UvMapping;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
@@ -39,11 +39,10 @@ final class PostCompositeEntityModelSubmission implements EntityModelSubmission 
             int light,
             int overlay,
             int color,
-            TextureAtlasSprite sprite,
-            int outlineColor,
-            ModelFeatureRenderer.CrumblingOverlay crumblingOverlay
+            @Nullable UvMapping uvMapping,
+            int outlineColor
     ) {
-        if (captureDepth) replay.captureDepth(model, state, poseStack, renderType, light, overlay, color, sprite, crumblingOverlay);
-        if (!passes.isEmpty()) replay.capture(model, state, poseStack, renderType, light, overlay, color, sprite, crumblingOverlay, passes);
+        if (captureDepth) replay.captureDepth(model, state, poseStack, renderType, light, overlay, color, uvMapping);
+        if (!passes.isEmpty()) replay.capture(model, state, poseStack, renderType, light, overlay, color, uvMapping, passes);
     }
 }

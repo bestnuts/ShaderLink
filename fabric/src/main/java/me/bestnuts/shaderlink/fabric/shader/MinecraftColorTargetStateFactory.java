@@ -1,8 +1,8 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.platform.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import me.bestnuts.shaderlink.api.pipeline.BlendMode;
 import me.bestnuts.shaderlink.api.pipeline.ColorWriteMask;
 

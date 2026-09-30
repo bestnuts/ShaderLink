@@ -1,6 +1,6 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipelineRegistry;

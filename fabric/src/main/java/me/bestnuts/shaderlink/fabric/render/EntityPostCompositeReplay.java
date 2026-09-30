@@ -3,9 +3,8 @@ package me.bestnuts.shaderlink.fabric.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.UvMapping;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -27,8 +26,7 @@ final class EntityPostCompositeReplay {
             int light,
             int overlay,
             int color,
-            @Nullable TextureAtlasSprite sprite,
-            ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay,
+            @Nullable UvMapping uvMapping,
             List<CompiledRenderPass> passes
     ) {
         if (!renderer.available()) {
@@ -43,8 +41,7 @@ final class EntityPostCompositeReplay {
                     light,
                     overlay,
                     color,
-                    sprite,
-                    crumblingOverlay,
+                    uvMapping,
                     passes
             ));
         } catch (RuntimeException exception) {
@@ -64,8 +61,7 @@ final class EntityPostCompositeReplay {
             int light,
             int overlay,
             int color,
-            @Nullable TextureAtlasSprite sprite,
-            ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay
+            @Nullable UvMapping uvMapping
     ) {
         if (!renderer.available()) return;
         try {
@@ -77,8 +73,7 @@ final class EntityPostCompositeReplay {
                     light,
                     overlay,
                     color,
-                    sprite,
-                    crumblingOverlay,
+                    uvMapping,
                     List.of()
             ));
         } catch (RuntimeException exception) {

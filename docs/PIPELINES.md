@@ -166,6 +166,55 @@ vec3 position = shaderlink_view_position(texCoord, depth);
 float distance = shaderlink_view_distance(texCoord, depth);
 ```
 
+## 26.3 셰이더 규약
+
+26.3은 셰이더를 Vulkan 1.2용 SPIR-V로 컴파일합니다. 26.2 이전 문법으로 작성한 셰이더는 그대로는 컴파일되지 않으므로 ShaderLink가 컴파일 직전에 다음을 자동으로 맞춥니다. 원본 파일은 바뀌지 않습니다.
+
+- 전역 `in`/`out` 선언에 `layout(location = N)`을 붙입니다. 정점 입력은 정점 형식의 원소 순서를 따르고, 정점 셰이더의 `out`과 프래그먼트 셰이더의 `in`은 이름이 같으면 같은 location을 받습니다. 프래그먼트 출력은 선언 순서대로 0부터 받습니다.
+- 작성자가 명시한 location은 그대로 두고, 그 번호는 다른 선언에 배정하지 않습니다.
+- `#version` 330 등 410 미만이면 `#extension GL_ARB_separate_shader_objects : require`를 추가합니다.
+- `gl_VertexID`, `gl_InstanceID`를 `gl_VertexIndex`, `gl_InstanceIndex`로 바꿉니다.
+- `sampler`는 Vulkan GLSL의 타입 예약어입니다. 식별자로 쓰인 `sampler`는 `shaderlink_sampler`로 바꿉니다. 뒤에 이름이 오는 타입 선언(`uniform sampler s;`)은 그대로 둡니다.
+- 줄 번호는 유지되므로 컴파일 오류의 위치는 원본 기준입니다.
+
+자동 변환이 다루지 않는 경우:
+
+- 여러 줄에 걸친 `in`/`out` 선언과 인터페이스 블록(`out Block { ... } name;`)에는 location을 직접 적어야 합니다.
+- `uniform` 블록 멤버 순서는 버전마다 다릅니다. 바닐라 블록은 복사하지 말고 `#moj_import <minecraft:dynamictransforms.glsl>`처럼 가져옵니다. 26.3에서 `DynamicTransforms`와 `Globals`의 순서가 바뀌었습니다.
+- 바닐라 코어 셰이더 파일을 패스 셰이더로 직접 지정하는 방식은 26.3에서 지원하지 않습니다. 26.3 코어 셰이더에는 OIT 분기가 들어 있고, 바인딩 분석은 전처리 조건을 평가하지 않으므로 OIT 샘플러까지 요구하게 됩니다.
+
+`#moj_import`와 함께 `#include <namespace:path>`도 같은 규칙으로 전개합니다. 26.3 바닐라 포함 파일은 서로를 `#include`로 가져옵니다.
+
+### BLOCK
+
+26.3은 `ModelViewMat`과 `TextureSize`를 `ChunkSection`에서 `TerrainUniform`으로 옮겼습니다. 또한 청크를 멀티드로우로 그릴 때는 청크 위치를 유니폼이 아닌 인스턴스 정점 속성으로 넘깁니다. ShaderLink는 BLOCK 패스를 일반 변형과 `MULTIDRAW_TERRAIN` 변형으로 컴파일하므로, 바닐라 `terrain.vsh`와 같은 구조로 작성합니다.
+
+```glsl
+#moj_import <minecraft:terrainglobals.glsl>
+#ifndef MULTIDRAW_TERRAIN
+#moj_import <minecraft:chunksection.glsl>
+#endif
+
+in vec3 Position;
+in vec4 Color;
+in vec2 UV0;
+in ivec2 UV2;
+#ifdef MULTIDRAW_TERRAIN
+in ivec3 ChunkPosition;
+in float ChunkVisibility;
+#endif
+```
+
+`ChunkPosition`과 `ChunkVisibility`는 정점 형식 뒤에 이어지므로 location 4, 5를 받습니다. 예제의 `block.vsh`가 이 구조입니다.
+
+### TEXT
+
+26.3은 텍스트 배경을 텍스트 RenderType의 효과 글리프로 그립니다. 배경도 일반 텍스트 변형으로 처리되며 `IS_BACKGROUND`는 정의되지 않습니다. 배경 정점에는 UV가 있으므로 `Sampler0`을 샘플링하면 배경색이 나옵니다. 이름표도 텍스트 렌더러를 거치므로 TEXT 패스가 적용됩니다.
+
+### 반투명과 OIT
+
+26.3은 반투명 지형과 텍스트에 순서 무관 반투명(OIT)을 도입했습니다. ShaderLink가 만든 RenderType은 OIT 파이프라인을 갖지 않으므로 일반 경로로 그려집니다. OIT로 그려지는 반투명 지형 레이어에는 BLOCK 패스가 적용되지 않을 수 있습니다.
+
 ## 리로드와 외부 모드
 
 F3+T에서 JSON 읽기, include/바인딩 분석, GPU 컴파일 후 성공한 pipeline만 교체합니다. 실패 시 이전 정상 pipeline을 유지할 수 있으므로 로그를 함께 확인합니다.

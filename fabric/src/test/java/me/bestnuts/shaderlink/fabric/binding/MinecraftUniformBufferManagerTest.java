@@ -1,7 +1,8 @@
 package me.bestnuts.shaderlink.fabric.binding;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import me.bestnuts.shaderlink.fabric.GpuTestDoubles;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import me.bestnuts.shaderlink.api.uniform.UniformBlockDefinition;
 import me.bestnuts.shaderlink.api.uniform.UniformBlockProvider;
 import me.bestnuts.shaderlink.api.uniform.UniformBlockWriter;
@@ -172,32 +173,10 @@ class MinecraftUniformBufferManagerTest {
         }
     }
 
-    private static final class TestBuffer extends GpuBuffer {
-
-        private boolean closed;
+    private static final class TestBuffer extends GpuTestDoubles.Buffer {
 
         private TestBuffer(long size) {
-            super(USAGE_UNIFORM | USAGE_COPY_DST, size);
-        }
-
-        @Override
-        public boolean isClosed() {
-            return closed;
-        }
-
-        @Override
-        public void close() {
-            closed = true;
-        }
-
-        @Override
-        public GpuBufferSlice.MappedView map(
-                long offset,
-                long length,
-                boolean read,
-                boolean write
-        ) {
-            throw new UnsupportedOperationException();
+            super(GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, size);
         }
     }
 }

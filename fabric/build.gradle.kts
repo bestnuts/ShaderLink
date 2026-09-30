@@ -3,8 +3,8 @@ plugins {
     `maven-publish`
 }
 
-val minecraftVersion = "26.2"
-val fabricApiVersion = "0.156.0+26.2"
+val minecraftVersion = "26.3"
+val fabricApiVersion = "0.161.0+26.3"
 val requiredJavaVersion = 25
 
 version = "${rootProject.version}+mc$minecraftVersion"

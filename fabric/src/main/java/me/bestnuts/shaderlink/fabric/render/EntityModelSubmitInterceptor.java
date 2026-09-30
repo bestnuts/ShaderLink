@@ -14,13 +14,15 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
@@ -55,36 +57,39 @@ abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollecto
             int light,
             int overlay,
             int color,
-            TextureAtlasSprite sprite,
-            int outlineColor,
+            @Nullable UvMapping uvMapping,
+            int outlineColor
+    ) {
+        delegate.submitModel(model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+        submission.submit(delegate, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+    }
+
+    @Override
+    public <S> void submitCrumblingOverlay(
+            Model<? super S> model,
+            S state,
+            PoseStack poseStack,
+            RenderType renderType,
+            int light,
+            int overlay,
+            int color,
             ModelFeatureRenderer.CrumblingOverlay crumblingOverlay
     ) {
-        delegate.submitModel(
-                model,
-                state,
-                poseStack,
-                renderType,
-                light,
-                overlay,
-                color,
-                sprite,
-                outlineColor,
-                crumblingOverlay
-        );
+        delegate.submitCrumblingOverlay(model, state, poseStack, renderType, light, overlay, color, crumblingOverlay);
+    }
 
-        submission.submit(
-                delegate,
-                model,
-                state,
-                poseStack,
-                renderType,
-                light,
-                overlay,
-                color,
-                sprite,
-                outlineColor,
-                crumblingOverlay
-        );
+    @Override
+    public void submitTextBackground(
+            PoseStack poseStack,
+            float x0,
+            float y0,
+            float x1,
+            float y1,
+            int color,
+            Font.DisplayMode displayMode,
+            int light
+    ) {
+        delegate.submitTextBackground(poseStack, x0, y0, x1, y1, color, displayMode, light);
     }
 
     @Override
@@ -161,8 +166,13 @@ abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollecto
     }
 
     @Override
-    public void submitBreakingBlockModel(PoseStack poseStack, List<BlockStateModelPart> parts, int progress) {
-        delegate.submitBreakingBlockModel(poseStack, parts, progress);
+    public void submitBreakingBlockModel(
+            PoseStack poseStack,
+            List<BlockStateModelPart> parts,
+            int progress,
+            boolean isBlockTranslucent
+    ) {
+        delegate.submitBreakingBlockModel(poseStack, parts, progress, isBlockTranslucent);
     }
 
     @Override
@@ -185,7 +195,7 @@ abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollecto
             int overlay,
             int outlineColor,
             int[] tints,
-            List<net.minecraft.client.resources.model.geometry.BakedQuad> quads,
+            ItemQuads quads,
             ItemStackRenderState.FoilType foilType
     ) {
         delegate.submitItem(

@@ -33,6 +33,7 @@ class BlockShaderBindingPolicyTest {
                 List.of(
                         new ShaderUniformBlockBinding("Globals", "globals"),
                         new ShaderUniformBlockBinding("ChunkSection", "chunk"),
+                        new ShaderUniformBlockBinding("TerrainUniform", "terrain"),
                         new ShaderUniformBlockBinding("Projection", "projection")
                 )
         )));

@@ -9,6 +9,7 @@ import java.util.Objects;
 public final class ShaderLinkRenderBridge {
 
     private static volatile @Nullable PipelineFrameRenderer renderer;
+    private static volatile boolean levelRendered;
 
     private ShaderLinkRenderBridge() {
     }
@@ -28,10 +29,20 @@ public final class ShaderLinkRenderBridge {
     }
 
     public static void beginFrame() {
+        levelRendered = false;
         PipelineFrameRenderer current = renderer;
         if (current != null) {
             current.beginFrame();
         }
+    }
+
+    /** Called from inside the level render, so a frame without a level never runs world passes. */
+    public static void markLevelRendered() {
+        levelRendered = true;
+    }
+
+    public static boolean levelRendered() {
+        return levelRendered;
     }
 
     public static void captureGeometryDepth(RenderTarget target) {

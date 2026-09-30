@@ -14,12 +14,13 @@ ShaderLink는 리소스팩의 셰이더를 로드하고 적절한 렌더 시점�
 | --- | --- |
 | `api` | Pipeline, RenderPass, RenderState, ShaderResource, Uniform 및 외부 초기화 계약 |
 | `common` | JSON 검증, include 전처리, GLSL 바인딩 분석, 준비·컴파일 조율, 레지스트리와 리로드 격리 |
-| `fabric` / Gradle `:fabric-26.2` | 26.2 진입점, 렌더 훅, Minecraft GPU 연동, OpenGL 재생 |
+| `fabric` / Gradle `:fabric-26.3` | 26.3 진입점, 렌더 훅, Minecraft GPU(renderpearl) 연동, OpenGL 재생 |
+| `fabric-26.2` | 26.2 진입점, blaze3d 세대 공용 소스의 원본 |
 | `fabric-1.21.11` | 레거시 렌더 제출·리로드·매핑 차이 |
 | `fabric-26.1` | 26.1 계열의 화면 처리와 월드 단계 연동 |
 | `example` | 개발 실행 환경과 예제 리소스 |
 
-버전 모듈은 sourceSets로 다른 모듈의 소스를 공유하고 제외 목록으로 버전 전용 클래스를 분리합니다. 완전히 독립된 어댑터 구조가 아니므로 공용 Fabric 파일 추가·변경 시 각 버전의 컴파일 포함 범위를 확인해야 합니다.
+26.3에서 GPU 계층이 `com.mojang.renderpearl`로 이동하고 셰이더가 SPIR-V로 컴파일되면서 소스 트리가 두 세대로 나뉘었습니다. 1.21.11과 26.1 모듈은 sourceSets로 `fabric-26.2`의 소스를 공유하고 제외 목록으로 버전 전용 클래스를 분리합니다. 26.3은 `fabric`에 별도 트리를 둡니다. 완전히 독립된 어댑터 구조가 아니므로 공용 파일 추가·변경 시 각 버전의 컴파일 포함 범위를 확인하고, 두 세대에 모두 해당하는 수정은 양쪽 트리에 적용해야 합니다.
 
 `api`와 `common`은 Minecraft 및 OpenGL 구현을 직접 노출하지 않습니다. 실제 GPU 컴파일은 Fabric 백엔드가 수행하며, common의 전처리·바인딩 분석은 GPU 문법 검증을 대신하지 않습니다.
 
@@ -43,7 +44,7 @@ ShaderLink는 리소스팩의 셰이더를 로드하고 적절한 렌더 시점�
 - Screen-space: 현재 color/depth를 입력으로 전체 화면 패스를 실행합니다. terrain, sky, stars, clouds도 해당 단계의 화면 처리입니다.
 - Geometry: 모델, quad, shape 또는 청크 버퍼를 사용합니다. 원본 유지·대체 여부는 타입과 선택자에 따라 다릅니다.
 - UI: GUI와 글리프 제출 경로에 연결하여 원본 scissor와 변환 등의 상태를 사용합니다.
-- Iris 활성: 26.2의 entity, world item, LINE은 지원되는 데이터를 캡처해 합성 이후 재생합니다. fullscreen은 별도 화면 처리 경로를 사용합니다.
+- Iris 활성: 26.2와 26.3의 entity, world item, LINE은 지원되는 데이터를 캡처해 합성 이후 재생합니다. fullscreen은 별도 화면 처리 경로를 사용합니다.
 
 `PostCompositeGeometryRenderer`는 geometry 메모리 수명, ITEM 배치, depth 선택과 실행 실패 격리를 관리합니다. `OpenGlGeometryReplayDevice`는 GPU 업로드와 draw, 상태 복원을 담당합니다. LINE은 복제된 끝점과 별도 삼각형 인덱스를 사용합니다.
 
@@ -55,3 +56,10 @@ ShaderLink는 리소스팩의 셰이더를 로드하고 적절한 렌더 시점�
 - 원본 Iris 렌더를 대체한 모델에는 원본 셰이더팩의 재질·반사 효과가 자동 승계되지 않습니다.
 - 현재 Iris depth 취득에는 reflection이 있으며, 1.21.11에는 Iris bypass 연동이 있습니다. “Iris 내부 구현에 전혀 의존하지 않는다”는 보장은 성립하지 않습니다.
 - OpenGL 재생 경로가 존재하므로 Vulkan 대응은 백엔드 이름 교체만으로 끝나지 않습니다. Vulkan은 현재 지원·검증 범위 밖입니다.
+
+## 26.3 렌더링 계층
+
+- 컴파일된 파이프라인은 Minecraft의 `PipelineCache`가 보관하고, 셰이더 관리자가 리로드마다 교체합니다. ShaderLink 파이프라인은 자체 레지스트리(`ShaderLinkCompiledPipelines`)에 두고 `RenderSystem.getCompiledPipelineNullable`에서 먼저 응답하므로 수명이 ShaderLink 리로드를 따릅니다.
+- 셰이더는 Vulkan 1.2용 SPIR-V로 컴파일됩니다. 팩 셰이더는 컴파일 직전에 `SpirvShaderAdapter`가 입출력 location, 확장 선언, 내장 변수 이름을 맞춥니다. Iris 재생 경로는 OpenGL에 직접 컴파일하므로 이 변환을 쓰지 않습니다.
+- BLOCK 패스는 청크 드로우 목록을 직접 읽지 않고 Minecraft의 `renderLayers`에 파이프라인을 넘깁니다. 청크 드로우 전략(분리, 간접, 멀티드로우)을 Minecraft가 고르므로 BLOCK 파이프라인은 일반 변형과 `MULTIDRAW_TERRAIN` 변형 두 가지로 컴파일됩니다.
+- 다른 RenderType을 복제한 ShaderLink RenderType은 원본의 OIT 파이프라인 세트를 복사하지 않습니다. 복사하면 OIT 단계에서 ShaderLink 셰이더 대신 원본 셰이더가 쓰입니다.

@@ -19,18 +19,35 @@ ShaderLink는 리소스팩의 GLSL/JSON으로 렌더 패스를 정의하는 Fabr
 ## 모듈 구조
 
 - `api` — 공개 계약(Pipeline, RenderPass, RenderState, ShaderResource, Uniform). Minecraft/OpenGL 타입을 노출하지 않습니다.
-- `common` — JSON 검증, `moj_import` 전처리, GLSL 바인딩 분석, 준비·컴파일 조율, pipeline 단위 리로드 격리. 여기도 Minecraft에 의존하지 않으므로 순수 JUnit으로 테스트합니다.
-- `fabric` (Gradle 이름은 `:fabric-26.2`) — 26.2 진입점이자 **공용 Fabric 소스의 원본**. 렌더 훅, Mixin, GPU 연동, OpenGL 재생.
-- `fabric-26.1`, `fabric-1.21.11` — 별도 어댑터가 아니라 `../fabric/src/main/java`를 sourceSet으로 공유하고 exclude 목록으로 버전 전용 클래스를 걸러냅니다.
-- `example` — 개발 실행 환경 + 예제 리소스팩.
+- `common` — JSON 검증, `moj_import`/`#include` 전처리, GLSL 바인딩 분석, SPIR-V용 GLSL 변환(`SpirvShaderAdapter`), 준비·컴파일 조율, pipeline 단위 리로드 격리. Minecraft에 의존하지 않으므로 순수 JUnit으로 테스트합니다.
+- `fabric` (Gradle `:fabric-26.3`) — **최신 버전** 진입점. 26.3의 `com.mojang.renderpearl` 렌더링 계층 기준입니다.
+- `fabric-26.2` — 26.2 진입점이자 **blaze3d 세대 공용 소스의 원본**. 26.3 이전 직전 상태를 그대로 옮긴 트리입니다.
+- `fabric-26.1`, `fabric-1.21.11` — 별도 어댑터가 아니라 `../fabric-26.2/src/main/java`를 sourceSet으로 공유하고 exclude 목록으로 버전 전용 클래스를 걸러냅니다.
+- `example` — 개발 실행 환경 + 예제 리소스팩. 최신 버전(`:fabric-26.3`)에 연결됩니다.
+
+### 두 세대의 소스 트리
+
+26.3에서 Mojang이 GPU 계층을 `com.mojang.blaze3d.*`에서 `com.mojang.renderpearl.*`로 옮기고 셰이더를
+SPIR-V로 컴파일하도록 바꿨습니다. 한 소스로 양쪽을 컴파일할 수 없어 트리를 나눴습니다.
+
+- blaze3d 세대(1.21.11, 26.1, 26.2): `fabric-26.2/`가 원본
+- renderpearl 세대(26.3~): `fabric/`가 원본
+
+두 세대에 모두 해당하는 버그 수정은 **양쪽 트리에 각각** 적용해야 합니다.
 
 ### 공용 소스 변경 시 반드시 확인할 것
 
-`fabric/src/main/java` 아래 파일을 **추가하거나 이름을 바꾸면** `fabric-26.1/build.gradle.kts`와
+`fabric-26.2/src/main/java` 아래 파일을 **추가하거나 이름을 바꾸면** `fabric-26.1/build.gradle.kts`와
 `fabric-1.21.11/build.gradle.kts`의 `java.exclude(...)` 목록에 걸리는지 확인해야 합니다.
 목록은 `render/Item*.java` 같은 와일드카드를 사용하므로, 새 파일 이름이 우연히 패턴에 걸려
 26.2에서만 컴파일되거나 반대로 구버전에 끌려 들어가 컴파일이 깨질 수 있습니다.
-공용 파일을 건드린 변경은 세 버전 모듈을 모두 컴파일해 확인합니다.
+`common`을 바꾸면 모든 버전 모듈이 다시 컴파일되므로 전 버전을 빌드해 확인합니다.
+
+### Mixin과 리플렉션은 컴파일러가 검증하지 않습니다
+
+Mixin 대상 메서드·필드와 `@At(INVOKE)` 호출, Iris 리플렉션 이름은 버전이 바뀌어도 컴파일이 통과합니다.
+시그니처가 바뀐 대상은 **런타임에야** 실패합니다(26.3의 `GameRenderer.render()`가 인자를 잃은 사례).
+버전을 올릴 때는 대상 JAR 바이트코드(`javap -p -c`)로 대상 존재, 호출 존재, 핸들러 인자를 대조합니다.
 
 ## 빌드와 검증
 
@@ -38,16 +55,17 @@ ShaderLink는 리소스팩의 GLSL/JSON으로 렌더 패스를 정의하는 Fabr
 
 ```powershell
 .\gradlew.bat test
-.\gradlew.bat :fabric-1.21.11:compileJava :fabric-26.1:compileJava :fabric-26.2:compileJava
+.\gradlew.bat :fabric-1.21.11:compileJava :fabric-26.1:compileJava :fabric-26.2:compileJava :fabric-26.3:compileJava
+.\gradlew.bat :fabric-26.3:build
 .\gradlew.bat :fabric-26.2:build
 .\gradlew.bat :fabric-26.1:build -Pminecraft26Version=26.1.2
 .\gradlew.bat buildSupportedVersions
 ```
 
 `-Pminecraft26Version`은 `26.1`, `26.1.1`, `26.1.2` 중 하나이며 생략 시 `26.1.2`입니다.
-26.2 산출물은 `fabric/build/libs/`에 생성됩니다(모듈 디렉터리 이름이 Gradle 프로젝트 이름과 다릅니다).
+26.3 산출물은 `fabric/build/libs/`, 26.2 산출물은 `fabric-26.2/build/libs/`에 생성됩니다.
 
-인게임 확인은 예제 클라이언트로 합니다. `iris` 프로필에는 Sodium이 포함됩니다.
+인게임 확인은 예제 클라이언트(26.3)로 합니다. `iris` 프로필에는 Sodium이 포함됩니다.
 
 ```powershell
 .\gradlew.bat :example:runClient
@@ -82,6 +100,8 @@ ShaderLink는 리소스팩의 GLSL/JSON으로 렌더 패스를 정의하는 Fabr
 - RenderType 전환은 이전 `BufferBuilder`를 종료시킵니다. 전환 전에 얻은 consumer를 이후에도 유효하다고 가정하지 않습니다.
 - 지연 재생(post-composite replay)에는 그 제출의 pose, projection, texture, uniform 수명이 보존돼야 합니다.
 - 원본을 `replace`로 없앤 뒤 커스텀 렌더가 실패하면 대상이 화면에서 사라집니다. 타입별 fallback을 확인합니다.
-- depth 규약이 버전마다 다릅니다. 26.2는 reversed depth(가까울수록 큼, clear=0, geometry 기본 `greater_equal`),
+- depth 규약이 버전마다 다릅니다. 26.2/26.3 메인 타겟은 reversed depth(가까울수록 큼, clear=0, geometry 기본 `greater_equal`),
   1.21.11은 `less_equal`이며 백엔드가 `not_equal`/`greater_equal`/`never`를 거부합니다.
+  Iris가 넘겨주는 깊이는 standard 규약이고 투영도 함께 standard입니다. 범위는 항등으로 두고 비교만 바꿉니다.
+- 규약을 의심할 때는 추측하지 말고 깊이 버퍼를 직접 읽습니다. `docs/STATUS.md`의 측정 절차를 따릅니다.
 - Iris depth 취득에는 reflection이, 1.21.11에는 Iris bypass가 있습니다. Iris 내부 변경은 재검증 대상입니다.

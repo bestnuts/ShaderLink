@@ -1,7 +1,7 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import me.bestnuts.shaderlink.api.pipeline.DepthTest;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import org.junit.jupiter.api.Test;

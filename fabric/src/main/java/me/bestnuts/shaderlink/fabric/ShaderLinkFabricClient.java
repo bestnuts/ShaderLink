@@ -38,7 +38,6 @@ import me.bestnuts.shaderlink.fabric.render.ShaderLinkMapRenderBridge;
 import me.bestnuts.shaderlink.fabric.render.RenderCompatibilityDiagnostics;
 import me.bestnuts.shaderlink.fabric.render.RenderPassExecutionPolicy;
 import me.bestnuts.shaderlink.fabric.render.PostCompositeGeometryRenderer;
-import me.bestnuts.shaderlink.fabric.render.BlockDepthPrepass;
 import me.bestnuts.shaderlink.fabric.resource.PipelineResources;
 import me.bestnuts.shaderlink.fabric.uniform.ShaderLinkDefaultUniforms;
 import net.fabricmc.api.ClientModInitializer;
@@ -63,11 +62,9 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final MinecraftGeometryUniformBindings geometryUniformBindings =
             new MinecraftGeometryUniformBindings(uniformBufferManager);
-    private final BlockDepthPrepass blockDepthPrepass = new BlockDepthPrepass();
     private final PostCompositeGeometryRenderer postCompositeGeometryRenderer =
             new PostCompositeGeometryRenderer(
                     uniformBufferManager,
-                    blockDepthPrepass,
                     GeometryDepthSources.detect(shaderPackState)
             );
     private final FullscreenPipelineExecutor pipelineExecutor = new FullscreenPipelineExecutor(
@@ -90,8 +87,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     );
     private final BlockPipelineRenderer blockRenderer = new BlockPipelineRenderer(
             compiledPipelineRegistry,
-            executionPolicy,
-            blockDepthPrepass
+            executionPolicy
     );
     private final ItemPipelineRenderer itemRenderer = new ItemPipelineRenderer(
             compiledPipelineRegistry,

@@ -1,6 +1,6 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 import me.bestnuts.shaderlink.api.shader.ShaderResource;
 import org.junit.jupiter.api.Test;
 

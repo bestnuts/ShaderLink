@@ -11,6 +11,7 @@ final class BlockShaderBindingPolicy {
     private static final Set<String> SAMPLERS = Set.of("Sampler0", "Sampler2");
     private static final Set<String> UNIFORM_BLOCKS = Set.of(
             "ChunkSection",
+            "TerrainUniform",
             "Projection",
             "Fog",
             "Globals",

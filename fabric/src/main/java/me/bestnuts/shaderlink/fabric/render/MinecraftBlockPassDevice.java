@@ -1,24 +1,25 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.IndexType;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
+import me.bestnuts.shaderlink.fabric.mixin.accessor.ChunkSectionsToRenderInvoker;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 
-import java.util.List;
+import java.util.Arrays;
 import java.util.Objects;
 
+/**
+ * Replays the chunk layers of a group with a ShaderLink pipeline. Minecraft issues the draws, so every
+ * chunk draw strategy it selects for the frame, including multi-draw, is covered.
+ */
 final class MinecraftBlockPassDevice implements BlockPassDevice {
 
     @Override
@@ -26,76 +27,30 @@ final class MinecraftBlockPassDevice implements BlockPassDevice {
             CompiledRenderPass pass,
             ChunkSectionsToRender sections,
             ChunkSectionLayerGroup layerGroup,
-            RenderPass commands
+            RenderPass commands,
+            GpuSampler sampler,
+            GpuTextureView atlas
     ) {
         RenderSystem.assertOnRenderThread();
         CompiledRenderPass renderPass = Objects.requireNonNull(pass, "pass");
-        ChunkSectionsToRender chunkSections = Objects.requireNonNull(sections, "sections");
-        ChunkSectionLayerGroup group = Objects.requireNonNull(layerGroup, "layerGroup");
-        RenderPass commandPass = Objects.requireNonNull(commands, "commands");
+        ChunkSectionLayer[] layers = Arrays.stream(Objects.requireNonNull(layerGroup, "layerGroup").layers())
+                .filter(layer -> BlockLayerSelection.contains(renderPass.prepared().definition().renderState(), layer))
+                .toArray(ChunkSectionLayer[]::new);
+        if (layers.length == 0) {
+            return;
+        }
         MinecraftCompiledProgram program = program(renderPass);
-        RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-        GpuBuffer indexBuffer = chunkSections.maxIndicesRequired() == 0
-                ? null
-                : sequential.getBuffer(chunkSections.maxIndicesRequired());
-        IndexType indexType = chunkSections.maxIndicesRequired() == 0 ? null : sequential.type();
-
+        RenderPass commandPass = Objects.requireNonNull(commands, "commands");
         RenderSystem.bindDefaultUniforms(commandPass);
-        commandPass.setPipeline(program.pipeline());
-        bindTextures(commandPass, renderPass, chunkSections);
-        drawLayers(commandPass, renderPass, chunkSections, group, indexBuffer, indexType);
-    }
-
-    private void bindTextures(
-            RenderPass commands,
-            CompiledRenderPass pass,
-            ChunkSectionsToRender sections
-    ) {
-        List<String> samplers = pass.prepared().program().bindings().samplerNames();
-        GpuSampler atlasSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
-        commands.bindTexture("Sampler0", sections.textureView(), atlasSampler);
-        if (samplers.contains("Sampler2")) {
-            commands.bindTexture(
-                    "Sampler2",
-                    Minecraft.getInstance().gameRenderer.lightmap(),
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-            );
-        }
-    }
-
-    private void drawLayers(
-            RenderPass commands,
-            CompiledRenderPass pass,
-            ChunkSectionsToRender sections,
-            ChunkSectionLayerGroup group,
-            GpuBuffer indexBuffer,
-            IndexType indexType
-    ) {
-        for (ChunkSectionLayer layer : group.layers()) {
-            if (!BlockLayerSelection.contains(
-                    pass.prepared().definition().renderState(),
-                    layer
-            )) {
-                continue;
-            }
-            Int2ObjectOpenHashMap<List<RenderPass.Draw<GpuBufferSlice[]>>> groups =
-                    sections.drawGroupsPerLayer().get(layer);
-            if (groups == null) {
-                continue;
-            }
-            for (List<RenderPass.Draw<GpuBufferSlice[]>> draws : groups.values()) {
-                if (!draws.isEmpty()) {
-                    List<RenderPass.Draw<GpuBufferSlice[]>> ordered = BlockDrawOrder.order(layer, draws);
-                    commands.drawMultipleIndexed(
-                            ordered,
-                            indexBuffer,
-                            indexType,
-                            List.of("ChunkSection"),
-                            sections.chunkSectionInfos()
-                    );
-                }
-            }
-        }
+        ((ChunkSectionsToRenderInvoker) Objects.requireNonNull(sections, "sections")).shaderlink$renderLayers(
+                layers,
+                Objects.requireNonNull(sampler, "sampler"),
+                commandPass,
+                Objects.requireNonNull(atlas, "atlas"),
+                Minecraft.getInstance().gameRenderer.lightmap(),
+                program.pipeline(MinecraftProgramVariant.DEFAULT),
+                program.pipeline(MinecraftProgramVariant.BLOCK_MULTIDRAW)
+        );
     }
 
     private MinecraftCompiledProgram program(CompiledRenderPass pass) {

@@ -1,8 +1,8 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.opengl.GlTextureView;
+import com.mojang.renderpearl.backend.opengl.GlTextureView;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 

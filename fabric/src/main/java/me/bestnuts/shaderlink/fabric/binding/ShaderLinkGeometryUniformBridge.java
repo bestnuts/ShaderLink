@@ -1,7 +1,7 @@
 package me.bestnuts.shaderlink.fabric.binding;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;

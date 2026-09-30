@@ -3,9 +3,9 @@ package me.bestnuts.shaderlink.fabric.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.UvMapping;
+import org.jspecify.annotations.Nullable;
 
 interface EntityModelSubmission {
 
@@ -18,8 +18,7 @@ interface EntityModelSubmission {
             int light,
             int overlay,
             int color,
-            TextureAtlasSprite sprite,
-            int outlineColor,
-            ModelFeatureRenderer.CrumblingOverlay crumblingOverlay
+            @Nullable UvMapping uvMapping,
+            int outlineColor
     );
 }

@@ -1,10 +1,10 @@
 package me.bestnuts.shaderlink.fabric.compat;
 
-import com.mojang.blaze3d.opengl.GlTextureView;
+import com.mojang.renderpearl.backend.opengl.GlTextureView;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthAttachment;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthConvention;
 import me.bestnuts.shaderlink.fabric.render.GeometryDepthFallback;

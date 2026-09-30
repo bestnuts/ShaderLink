@@ -2,8 +2,8 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
-val minecraftVersion = "26.2"
-val fabricApiVersion = "0.156.0+26.2"
+val minecraftVersion = "26.3"
+val fabricApiVersion = "0.161.0+26.3"
 val requiredJavaVersion = 25
 
 version = "${rootProject.version}+mc$minecraftVersion"
@@ -31,7 +31,7 @@ dependencies {
 
     implementation(libs.fabric.loader)
     implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-    implementation(project(":fabric-26.2"))
+    implementation(project(":fabric-26.3"))
 
     if (compatibilityProfile == "sodium" || compatibilityProfile == "iris") {
         add("localRuntime", libs.sodium)

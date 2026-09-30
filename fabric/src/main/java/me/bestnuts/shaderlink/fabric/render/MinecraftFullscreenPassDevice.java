@@ -1,9 +1,9 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
@@ -29,13 +29,13 @@ final class MinecraftFullscreenPassDevice implements FullscreenPassDevice {
                 Objects.requireNonNull(outputTarget.getColorTextureView(), "output color texture"),
                 Optional.empty()
         )) {
-            renderPass.setPipeline(program.pipeline());
+            renderPass.setPipeline(program.compiledPipeline());
 
             for (Map.Entry<String, GpuBufferSlice> uniform : passBindings.uniformBlocks().entrySet()) {
                 renderPass.setUniform(uniform.getKey(), uniform.getValue());
             }
             for (Map.Entry<String, TextureBinding> texture : passBindings.textures().entrySet()) {
-                renderPass.bindTexture(
+                renderPass.setUniform(
                         texture.getKey(),
                         texture.getValue().texture(),
                         texture.getValue().sampler()

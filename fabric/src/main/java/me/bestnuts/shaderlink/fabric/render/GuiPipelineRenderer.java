@@ -76,7 +76,7 @@ public final class GuiPipelineRenderer {
         return isTexturedGuiPipeline(element.pipeline());
     }
 
-    static boolean isTexturedGuiPipeline(com.mojang.blaze3d.pipeline.RenderPipeline pipeline) {
+    static boolean isTexturedGuiPipeline(com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline) {
         return Objects.requireNonNull(pipeline, "pipeline") == RenderPipelines.GUI_TEXTURED;
     }
 
@@ -97,7 +97,7 @@ public final class GuiPipelineRenderer {
         }
     }
 
-    private com.mojang.blaze3d.pipeline.RenderPipeline pipeline(
+    private com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline(
             CompiledRenderPass pass,
             MinecraftProgramVariant variant
     ) {

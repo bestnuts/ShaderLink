@@ -30,6 +30,7 @@ abstract class LevelRendererMixin {
             )
     )
     private void shaderlink$captureWorldDepth(CallbackInfo callbackInfo) {
+        ShaderLinkRenderBridge.markLevelRendered();
         Minecraft minecraft = Minecraft.getInstance();
         ShaderLinkRenderBridge.captureGeometryDepth(minecraft.gameRenderer.mainRenderTarget());
     }
@@ -51,16 +52,5 @@ abstract class LevelRendererMixin {
             boolean highPriority
     ) {
         ShaderLinkLineRenderBridge.submit(collector, poseStack, shape, renderType, color, lineWidth, highPriority);
-    }
-
-    @Inject(method = "prepareChunkRenders", at = @At("RETURN"))
-    private void shaderlink$captureChunkDraws(
-            Matrix4fc modelView,
-            CallbackInfoReturnable<ChunkSectionsToRender> callback
-    ) {
-        ShaderLinkBlockRenderBridge.capture(
-                callback.getReturnValue(),
-                RenderSystem.getProjectionMatrixBuffer()
-        );
     }
 }

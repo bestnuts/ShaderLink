@@ -85,15 +85,9 @@ public final class TextPipelineRenderer {
 
     private static MinecraftProgramVariant variant(RenderType original) {
         RenderSetup setup = ((RenderTypeAccessor) original).shaderlink$state();
-        com.mojang.blaze3d.pipeline.RenderPipeline pipeline =
+        com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline =
                 ((RenderSetupAccessor) (Object) setup).shaderlink$pipeline();
 
-        if (pipeline == RenderPipelines.TEXT_BACKGROUND) {
-            return MinecraftProgramVariant.WORLD_TEXT_BACKGROUND;
-        }
-        if (pipeline == RenderPipelines.TEXT_BACKGROUND_SEE_THROUGH) {
-            return MinecraftProgramVariant.WORLD_TEXT_BACKGROUND_SEE_THROUGH;
-        }
         if (pipeline == RenderPipelines.TEXT_GRAYSCALE
                 || pipeline == RenderPipelines.TEXT_GRAYSCALE_POLYGON_OFFSET) {
             return MinecraftProgramVariant.WORLD_TEXT_GRAYSCALE;

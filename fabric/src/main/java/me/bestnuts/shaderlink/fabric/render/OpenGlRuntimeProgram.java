@@ -6,8 +6,13 @@ import org.lwjgl.opengl.GL31;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 final class OpenGlRuntimeProgram implements AutoCloseable {
+
+    private static final Pattern VULKAN_INDEX = Pattern.compile("\\bgl_(?:VertexIndex|InstanceIndex)\\b");
+    private static final Pattern VERSION = Pattern.compile("(?m)^[\\t ]*#[\\t ]*version[^\\r\\n]*");
 
     private final int id;
     private final List<String> samplers;
@@ -27,12 +32,30 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
     static OpenGlRuntimeProgram compile(PreparedRenderPass pass) {
         PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
         return compile(
-                renderPass.program().vertexSource().content(),
-                renderPass.program().fragmentSource().content(),
+                openGlSource(renderPass.program().vertexSource().content()),
+                openGlSource(renderPass.program().fragmentSource().content()),
                 renderPass.program().bindings().samplerNames(),
                 renderPass.program().bindings().uniformBlockNames(),
                 renderPass.definition().name()
         );
+    }
+
+    /**
+     * Pack shaders may follow the Vulkan spelling of the vertex and instance index built-ins that
+     * Minecraft's own shaders use. OpenGL only knows the older names, so they are mapped back.
+     */
+    static String openGlSource(String source) {
+        if (!VULKAN_INDEX.matcher(source).find()) {
+            return source;
+        }
+        Matcher version = VERSION.matcher(source);
+        if (!version.find()) {
+            return source;
+        }
+        int line = source.substring(0, version.end()).split("\n", -1).length;
+        return source.substring(0, version.end())
+                + "\n#define gl_VertexIndex gl_VertexID\n#define gl_InstanceIndex gl_InstanceID\n#line " + (line + 1)
+                + source.substring(version.end());
     }
 
     static OpenGlRuntimeProgram compile(

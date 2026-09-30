@@ -73,6 +73,22 @@ class MojangShaderImportReaderTest {
     }
 
     @Test
+    void expandsIncludeDirectivesLikeMojangImports() throws Exception {
+        ShaderResource oit = new ShaderResource("minecraft", "shaders/include/oit.glsl");
+        ShaderResource common = new ShaderResource("minecraft", "shaders/include/oit_common.glsl");
+        Map<ShaderResource, String> sources = Map.of(
+                ROOT, "#version 330\n#include <minecraft:oit.glsl>\nvoid main() {}\n",
+                oit, "#ifndef OIT\n#define OIT\n    #include <minecraft:oit_common.glsl>\n#endif\n",
+                common, "float oit_weight = 1.0;\n"
+        );
+
+        String source = reader(sources).read(ROOT);
+
+        assertTrue(source.contains("float oit_weight = 1.0;"));
+        assertFalse(source.contains("#include"));
+    }
+
+    @Test
     void importsEachResourceOnce() throws Exception {
         ShaderResource fog = new ShaderResource("minecraft", "shaders/include/fog.glsl");
         Map<ShaderResource, String> sources = Map.of(

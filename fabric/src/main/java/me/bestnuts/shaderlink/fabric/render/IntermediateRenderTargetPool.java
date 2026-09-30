@@ -1,9 +1,9 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -19,8 +19,8 @@ public final class IntermediateRenderTargetPool implements AutoCloseable {
                 label,
                 width,
                 height,
-                false,
-                colorFormat
+                colorFormat,
+                null
         ));
     }
 

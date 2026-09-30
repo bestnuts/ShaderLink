@@ -2,7 +2,7 @@
 
 타입 등록, 훅 실행, 정상 화면 출력은 서로 다른 검증 단계입니다. observed/executed 로그나 빌드 성공만으로 셰이더팩 호환을 판정하지 않습니다.
 
-## 26.2 실행 정책
+## 26.2 / 26.3 실행 정책
 
 | 대상 | 외부 셰이더팩 OFF | 외부 셰이더팩 ON |
 | --- | --- | --- |
@@ -25,9 +25,11 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 현재 Iris 연동에는 공개 상태 조회뿐 아니라 depth 취득용 reflection과 1.21.11 bypass가 존재합니다. Iris 내부 구조 변경은 재검증 대상입니다. Vulkan은 지원·검증되지 않았습니다.
 
+Iris 1.11.7(26.3)에서는 reflection 대상 9곳(`IrisApi` 상태 조회, `Iris.getPipelineManager().getPipelineNullable()`, `renderTargets`, `depthSourceFb`, `getDepthTexture()`, `GlFramebuffer.getId()`)이 모두 같은 이름과 타입으로 남아 있고, `depthSourceFb`가 메인 깊이를 붙이는 경로도 그대로임을 바이트코드로 확인했습니다. 캡처 깊이의 규약은 인게임 측정 전입니다.
+
 ## 재현 가능한 확인 절차
 
-26.2 예제 실행 프로필:
+26.3 예제 실행 프로필 (Iris 1.11.7, Sodium 0.9.2):
 
 ```powershell
 .\gradlew.bat :example:runClient

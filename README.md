@@ -29,8 +29,8 @@ Minecraft 리소스팩의 GLSL과 JSON으로 렌더 패스를 정의하는 Fabri
 개발 빌드는 JDK 25를 사용합니다. 실행에 필요한 Java 버전은 배포 대상마다 다릅니다.
 
 ```powershell
-.\gradlew.bat :fabric-26.2:build
+.\gradlew.bat :fabric-26.3:build
 .\gradlew.bat buildSupportedVersions
 ```
 
-26.2 결과물은 `fabric/build/libs/`에 생성됩니다. `example`의 리소스팩은 작성 예제이며, 다른 Minecraft 버전으로 옮길 때 include와 depth 설정을 확인해야 합니다.
+26.3 결과물은 `fabric/build/libs/`, 26.2 결과물은 `fabric-26.2/build/libs/`에 생성됩니다. `example`의 리소스팩은 작성 예제이며, 다른 Minecraft 버전으로 옮길 때 include와 depth 설정을 확인해야 합니다.

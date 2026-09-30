@@ -1,8 +1,7 @@
 package me.bestnuts.shaderlink.fabric.mixin.accessor;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.TextureTransform;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,8 +33,14 @@ public interface RenderSetupAccessor {
     @Accessor("layeringTransform")
     LayeringTransform shaderlink$layeringTransform();
 
-    @Accessor("outputTarget")
-    OutputTarget shaderlink$outputTarget();
+    @Accessor("outlineProperty")
+    RenderSetup.OutlineProperty shaderlink$outlineProperty();
+
+    @Accessor("outlineTextureName")
+    String shaderlink$outlineTextureName();
+
+    @Accessor("forceSolidModelPhase")
+    boolean shaderlink$forceSolidModelPhase();
 
     @Accessor("textureTransform")
     TextureTransform shaderlink$textureTransform();

@@ -25,9 +25,9 @@ subprojects {
 tasks.register("buildSupportedVersions") {
     group = "build"
     description = "Builds every supported Minecraft version"
-    dependsOn(":fabric-1.21.11:build", ":fabric-26.1:buildAllPatches", ":fabric-26.2:build")
+    dependsOn(":fabric-1.21.11:build", ":fabric-26.1:buildAllPatches", ":fabric-26.2:build", ":fabric-26.3:build")
 }
 
 tasks.named("build") {
-    dependsOn(":api:build", ":common:build", ":fabric-26.2:build")
+    dependsOn(":api:build", ":common:build", ":fabric-26.3:build")
 }

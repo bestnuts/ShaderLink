@@ -10,7 +10,7 @@ base { archivesName.set("shaderlink") }
 
 sourceSets {
     main {
-        java.srcDir("../fabric/src/main/java")
+        java.srcDir("../fabric-26.2/src/main/java")
         java.srcDir("../fabric-26.1/src/main/java")
         java.exclude(
             "me/bestnuts/shaderlink/fabric/ShaderLinkFabricClient.java",
@@ -90,7 +90,7 @@ dependencies {
 tasks.processResources {
     inputs.property("version", project.version)
     filesMatching("fabric.mod.json") { expand("version" to project.version) }
-    from("../fabric/src/main/resources/assets") { into("assets") }
+    from("../fabric-26.2/src/main/resources/assets") { into("assets") }
 }
 
 publishing {

@@ -1,6 +1,6 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
-import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import me.bestnuts.shaderlink.api.pipeline.BlendMode;
 import me.bestnuts.shaderlink.api.pipeline.ColorWriteMask;
 import org.junit.jupiter.api.Test;

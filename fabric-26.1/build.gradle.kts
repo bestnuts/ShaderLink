@@ -15,7 +15,7 @@ base { archivesName.set("shaderlink") }
 
 sourceSets {
     main {
-        java.srcDir("../fabric/src/main/java")
+        java.srcDir("../fabric-26.2/src/main/java")
         java.exclude(
             "me/bestnuts/shaderlink/fabric/ShaderLinkFabricClient.java",
             "me/bestnuts/shaderlink/fabric/compat/GeometryDepthSources.java",
@@ -85,7 +85,7 @@ tasks.processResources {
     filesMatching("fabric.mod.json") {
         expand("version" to project.version, "minecraft_version" to minecraftVersion)
     }
-    from("../fabric/src/main/resources/assets") { into("assets") }
+    from("../fabric-26.2/src/main/resources/assets") { into("assets") }
 }
 
 val patchVersions = listOf("26.1", "26.1.1", "26.1.2")
@@ -94,7 +94,7 @@ val patchBuilds = patchVersions.map { version ->
         group = "build"
         description = "Builds ShaderLink for Minecraft $version"
         workingDir = rootDir
-        commandLine("cmd", "/c", "gradlew.bat", ":fabric-26.1:build", "-Pminecraft26Version=$version")
+        commandLine("cmd", "/c", rootDir.resolve("gradlew.bat").absolutePath, ":fabric-26.1:build", "-Pminecraft26Version=$version")
     }
 }
 
@@ -104,7 +104,7 @@ tasks.register("buildAllPatches") {
     group = "build"
     description = "Builds ShaderLink for every Minecraft 26.1 patch"
     dependsOn(patchBuilds)
-    mustRunAfter(":fabric-1.21.11:build", ":fabric-26.2:build")
+    mustRunAfter(":fabric-1.21.11:build", ":fabric-26.2:build", ":fabric-26.3:build")
 }
 
 publishing {

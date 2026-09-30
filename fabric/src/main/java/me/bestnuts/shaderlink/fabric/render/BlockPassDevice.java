@@ -1,7 +1,9 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
-import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 
@@ -11,6 +13,8 @@ interface BlockPassDevice {
             CompiledRenderPass pass,
             ChunkSectionsToRender sections,
             ChunkSectionLayerGroup layerGroup,
-            RenderPass commands
+            RenderPass commands,
+            GpuSampler sampler,
+            GpuTextureView atlas
     );
 }

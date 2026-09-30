@@ -24,7 +24,6 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
 
     private final GeometryReplayBindingFactory bindings;
     private final OpenGlGeometryReplayDevice device = new OpenGlGeometryReplayDevice();
-    private final @Nullable BlockDepthPrepass blockDepthPrepass;
     private final GeometryDepthSource depthSource;
     private final List<GeometryReplayMesh> meshes = new ArrayList<>();
     private final List<GeometryReplayMesh> avatarDepthMeshes = new ArrayList<>();
@@ -34,23 +33,14 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     private boolean closed;
 
     public PostCompositeGeometryRenderer(MinecraftUniformBufferManager uniformBuffers) {
-        this(uniformBuffers, null, GeometryDepthSource.unavailable());
+        this(uniformBuffers, GeometryDepthSource.unavailable());
     }
 
     public PostCompositeGeometryRenderer(
             MinecraftUniformBufferManager uniformBuffers,
-            @Nullable BlockDepthPrepass blockDepthPrepass
-    ) {
-        this(uniformBuffers, blockDepthPrepass, GeometryDepthSource.unavailable());
-    }
-
-    public PostCompositeGeometryRenderer(
-            MinecraftUniformBufferManager uniformBuffers,
-            @Nullable BlockDepthPrepass blockDepthPrepass,
             GeometryDepthSource depthSource
     ) {
         this.bindings = new GeometryReplayBindingFactory(uniformBuffers);
-        this.blockDepthPrepass = blockDepthPrepass;
         this.depthSource = Objects.requireNonNull(depthSource, "depthSource");
     }
 
@@ -171,17 +161,10 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
     private GeometryDepthChoice resolveDepth(RenderTarget target) {
         GeometryDepthAttachment captured = depthSource.resolve(target);
         GeometryDepthAttachment output = GeometryDepthAttachment.from(target);
-        GeometryDepthAttachment prepass = null;
-        if (blockDepthPrepass != null) {
-            RenderTarget prepared = blockDepthPrepass.preparedTarget(target);
-            if (prepared != null) {
-                prepass = GeometryDepthAttachment.from(prepared);
-            }
-        }
         return GeometryDepthSelection.resolve(
                 captured,
                 output,
-                prepass,
+                null,
                 depthSource.fallback()
         );
     }
@@ -205,9 +188,6 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
         bindings.beginFrame();
         hostDepthAvailable = false;
         failed = false;
-        if (blockDepthPrepass != null) {
-            blockDepthPrepass.reset();
-        }
         device.reset();
     }
 
@@ -327,17 +307,6 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
                     failure = exception;
                 } else {
                     failure.addSuppressed(exception);
-                }
-            }
-            if (blockDepthPrepass != null) {
-                try {
-                    blockDepthPrepass.close();
-                } catch (RuntimeException exception) {
-                    if (failure == null) {
-                        failure = exception;
-                    } else {
-                        failure.addSuppressed(exception);
-                    }
                 }
             }
             try {

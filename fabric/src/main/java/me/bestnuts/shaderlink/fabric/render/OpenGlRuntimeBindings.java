@@ -1,9 +1,9 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlBuffer;
-import com.mojang.blaze3d.opengl.GlSampler;
-import com.mojang.blaze3d.opengl.GlTextureView;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.backend.opengl.GlBuffer;
+import com.mojang.renderpearl.backend.opengl.GlSampler;
+import com.mojang.renderpearl.backend.opengl.GlTextureView;
 import me.bestnuts.shaderlink.fabric.binding.TextureBinding;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;

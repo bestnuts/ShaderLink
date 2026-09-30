@@ -1,8 +1,9 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import me.bestnuts.shaderlink.fabric.GpuTestDoubles;
 
 import java.util.Objects;
 
@@ -22,15 +23,22 @@ final class RenderTargetTestSupport {
     static final class TestRenderTarget extends RenderTarget {
 
         private final String name;
-        private final TestTexture texture;
+        private final GpuTexture texture;
         private int destroyCount;
 
         private TestRenderTarget(String name, int width, int height, GpuFormat format) {
-            super(name, false, format);
+            super(name, format, null);
             this.name = Objects.requireNonNull(name, "name");
             this.width = width;
             this.height = height;
-            this.texture = new TestTexture(name, width, height, format);
+            this.texture = new GpuTestDoubles.Texture(
+                    GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC
+                            | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT,
+                    name,
+                    format,
+                    width,
+                    height
+            );
         }
 
         String name() {
@@ -50,33 +58,6 @@ final class RenderTargetTestSupport {
         public void destroyBuffers() {
             destroyCount++;
             texture.close();
-        }
-    }
-
-    private static final class TestTexture extends GpuTexture {
-
-        private boolean closed;
-
-        private TestTexture(String name, int width, int height, GpuFormat format) {
-            super(
-                    USAGE_COPY_DST | USAGE_COPY_SRC | USAGE_TEXTURE_BINDING | USAGE_RENDER_ATTACHMENT,
-                    name,
-                    format,
-                    width,
-                    height,
-                    1,
-                    1
-            );
-        }
-
-        @Override
-        public void close() {
-            closed = true;
-        }
-
-        @Override
-        public boolean isClosed() {
-            return closed;
         }
     }
 }

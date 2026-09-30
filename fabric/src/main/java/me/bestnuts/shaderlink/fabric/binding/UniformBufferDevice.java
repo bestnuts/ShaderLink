@@ -1,6 +1,6 @@
 package me.bestnuts.shaderlink.fabric.binding;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 
 import java.util.List;
 

@@ -133,8 +133,9 @@ class ExamplePipelineTest {
         assertEquals(
                 List.of(
                         "Globals",
-                        "ChunkSection",
                         "Projection",
+                        "TerrainUniform",
+                        "ChunkSection",
                         "ShaderLinkWorld",
                         "ShaderLinkPlayer",
                         "ShaderLinkCamera"

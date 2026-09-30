@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -329,15 +328,15 @@ class PipelineResourceReloadListenerTest {
         }
 
         @Override
-        public Map<Identifier, Resource> listResources(String path, Predicate<Identifier> filter) {
+        public Map<Identifier, Resource> listResources(String path, ResourceManager.Selector filter) {
             return resources.entrySet().stream()
                     .filter(entry -> entry.getKey().getPath().startsWith(path))
-                    .filter(entry -> filter.test(entry.getKey()))
+                    .filter(entry -> filter.isIncluded(entry.getKey()))
                     .collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
 
         @Override
-        public Map<Identifier, List<Resource>> listResourceStacks(String path, Predicate<Identifier> filter) {
+        public Map<Identifier, List<Resource>> listResourceStacks(String path, ResourceManager.Selector filter) {
             return Map.of();
         }
 

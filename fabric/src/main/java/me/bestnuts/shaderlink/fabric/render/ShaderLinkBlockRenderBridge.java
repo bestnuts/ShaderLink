@@ -1,8 +1,8 @@
 package me.bestnuts.shaderlink.fabric.render;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import org.jspecify.annotations.Nullable;
@@ -23,42 +23,16 @@ public final class ShaderLinkBlockRenderBridge {
         renderer = Objects.requireNonNull(blockRenderer, "blockRenderer");
     }
 
-    public static void capture(ChunkSectionsToRender sections) {
-        BlockPipelineRenderer current = renderer;
-        if (current != null) {
-            current.capture(sections);
-        }
-    }
-
-    public static void capture(ChunkSectionsToRender sections, GpuBufferSlice projection) {
-        BlockPipelineRenderer current = renderer;
-        if (current != null) {
-            current.capture(sections, projection);
-        }
-    }
-
     public static void renderGroup(
             ChunkSectionsToRender sections,
             ChunkSectionLayerGroup layerGroup,
-            RenderPass commands
+            RenderPass commands,
+            GpuSampler sampler,
+            GpuTextureView atlas
     ) {
         BlockPipelineRenderer current = renderer;
         if (current != null) {
-            current.renderGroup(sections, layerGroup, commands);
-        }
-    }
-
-    public static void prepareDepth(RenderTarget target) {
-        BlockPipelineRenderer current = renderer;
-        if (current != null) {
-            current.prepareDepth(target);
-        }
-    }
-
-    public static void endFrame() {
-        BlockPipelineRenderer current = renderer;
-        if (current != null) {
-            current.endFrame();
+            current.renderGroup(sections, layerGroup, commands, sampler, atlas);
         }
     }
 

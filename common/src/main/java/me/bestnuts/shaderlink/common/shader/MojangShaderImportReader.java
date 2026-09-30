@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 public final class MojangShaderImportReader implements ShaderSourceReader {
 
     private static final Pattern IMPORT_DIRECTIVE = Pattern.compile(
-            "(?m)^[\\t ]*#[\\t ]*moj_import[\\t ]+(?:\"([^\"\\r\\n]+)\"|<([^>\\r\\n]+)>)[\\t ]*(?://[^\\r\\n]*)?"
+            "(?m)^[\\t ]*#[\\t ]*(?:moj_import|include)[\\t ]+(?:\"([^\"\\r\\n]+)\"|<([^>\\r\\n]+)>)[\\t ]*(?://[^\\r\\n]*)?"
     );
     private static final Pattern VERSION_DIRECTIVE = Pattern.compile(
             "(?m)^[\\t ]*#[\\t ]*version[\\t ]+(\\d+)\\b"
