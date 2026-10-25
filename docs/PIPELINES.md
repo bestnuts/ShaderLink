@@ -145,12 +145,20 @@ GLSL의 discard는 이미 제출된 원본 draw를 취소하지 않습니다. ov
 
 sampler와 uniform block은 셰이더 선언 및 moj_import 전처리 결과에서 분석합니다. JSON에 uniform_blocks를 별도로 작성하지 않습니다.
 
-26.3에서는 ShaderLink가 각 변형을 컴파일할 때 쓰는 매크로로 `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`를 평가하고, 확실히 비활성인 분기의 선언을 바인딩 검사와 파이프라인 레이아웃에서 제외합니다. 변형 매크로는 BLOCK의 `MULTIDRAW_TERRAIN`과 TEXT의 `IS_GUI`, `IS_GRAYSCALE`, `IS_SEE_THROUGH`이며 다른 타입은 매크로 없이 컴파일합니다. 셰이더팩 활성 시의 OpenGL 재생 경로는 매크로 없이 평가합니다.
+ShaderLink는 각 변형을 컴파일할 때 쓰는 매크로로 `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`를 평가하고, 확실히 비활성인 분기의 선언을 바인딩 검사와 파이프라인 레이아웃에서 제외합니다. 셰이더팩 활성 시의 OpenGL 재생 경로는 매크로 없이 평가합니다.
 
-- 기기에 따라 Minecraft가 추가하는 `RENDERPEARL_*`과 `VULKAN`, 그리고 `GL_`과 `__`로 시작하는 이름은 값을 알 수 없는 것으로 보고 양쪽 분기를 모두 남깁니다.
+| 버전 | 변형 매크로 |
+| --- | --- |
+| 26.3 | BLOCK 멀티드로우의 `MULTIDRAW_TERRAIN`, TEXT의 `IS_GUI`, `IS_GRAYSCALE`, `IS_SEE_THROUGH` |
+| 26.2 | TEXT의 `IS_GUI`, `IS_GRAYSCALE`, `IS_BACKGROUND`, `IS_SEE_THROUGH` |
+| 1.21.11 | 1인칭 ITEM의 `IS_FIRST_PERSON_ITEM` |
+| 26.1 계열 | 없음 |
+
+표에 없는 타입과 변형은 매크로 없이 컴파일합니다.
+
+- 26.3에서 기기에 따라 Minecraft가 추가하는 `RENDERPEARL_*`과 `VULKAN`, 그리고 모든 버전에서 `GL_`과 `__`로 시작하는 이름은 값을 알 수 없는 것으로 보고 양쪽 분기를 모두 남깁니다.
 - 함수형 매크로, 실수 비교처럼 평가하지 못하는 조건도 양쪽 분기를 남깁니다.
 - 선언 문법 오류(예: sampler 배열)는 분기와 관계없이 로드 오류입니다.
-- 26.2 이하는 아직 모든 분기의 선언을 검사합니다.
 
 ```glsl
 #moj_import <shaderlink:world.glsl>
