@@ -27,6 +27,31 @@ class RenderPassExecutionPolicyTest {
     }
 
     @Test
+    void neverReplaysOnANonOpenGlBackend() {
+        RenderPassExecutionPolicy batching = new RenderPassExecutionPolicy(() -> false, true, () -> false);
+        RenderPassExecutionPolicy shaderPack = new RenderPassExecutionPolicy(() -> true, true, () -> false);
+
+        for (ItemDisplayContext context : ItemDisplayContext.values()) {
+            assertTrue(batching.allowsItem(context));
+            assertFalse(batching.replaysItemAfterComposite(context));
+            assertFalse(shaderPack.replaysItemAfterComposite(context));
+        }
+        for (RenderPassType type : RenderPassType.values()) {
+            assertFalse(shaderPack.replaysAfterComposite(type));
+        }
+        assertFalse(batching.capturesAvatarDepth());
+        assertFalse(shaderPack.capturesAvatarDepth());
+    }
+
+    @Test
+    void batchesWorldItemsOnOpenGl() {
+        RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(() -> false, true, () -> true);
+
+        assertTrue(policy.replaysItemAfterComposite(ItemDisplayContext.GROUND));
+        assertFalse(policy.replaysItemAfterComposite(ItemDisplayContext.GUI));
+    }
+
+    @Test
     void routesEntityToReplayAndAllowsScreenSpacePassesWithAnActiveShaderPack() {
         RenderPassExecutionPolicy policy = new RenderPassExecutionPolicy(() -> true);
 

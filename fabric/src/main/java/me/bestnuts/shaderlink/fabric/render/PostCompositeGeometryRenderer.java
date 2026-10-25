@@ -114,6 +114,10 @@ public final class PostCompositeGeometryRenderer implements AutoCloseable {
             clearItemBatches();
             return;
         }
+        if (meshes.isEmpty() && avatarDepthMeshes.isEmpty() && itemBatches.isEmpty()) {
+            // Nothing was captured, so the depth attachments, which need OpenGL, are not resolved.
+            return;
+        }
         try {
             boolean hasItems = !itemBatches.isEmpty();
             flushItemBatches();

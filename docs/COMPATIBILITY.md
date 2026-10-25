@@ -20,6 +20,15 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 이 표를 1.21.11이나 26.1에 그대로 적용하지 않습니다. [VERSIONS](VERSIONS.md), [MAP](MAPS.md), [LINE](LINES.md)을 함께 참고합니다.
 
+## 26.3 Vulkan 백엔드
+
+26.3은 그래픽 API 옵션(`options.txt`의 `preferredGraphicsBackend`)으로 Vulkan을 고를 수 있습니다. 기본값은 OpenGL을 먼저 시도하고 실패하면 Vulkan을 씁니다. Vulkan 지원은 검증되지 않았으며, 현재는 OpenGL을 직접 호출하는 경로를 끄는 안전장치만 있습니다.
+
+- 백엔드는 `DeviceInfo.backendName()`으로 판정하고, OpenGL이 아니면 시작 후 처음 그릴 때 한 번 로그를 남깁니다.
+- world item 최적화 배치(Sodium 또는 Iris 설치 시)와 합성 후 재생, post-composite fullscreen을 쓰지 않습니다. world item은 직접 제출합니다.
+- 나머지 경로는 Minecraft GPU API(renderpearl)로 그리므로 백엔드와 무관하게 구현되어 있지만, Vulkan에서 실행해 확인하지 않았습니다. 화면 좌표의 Y 방향, 텍스처 원점, 깊이 규약이 OpenGL과 같게 보이는지도 확인 대기입니다.
+- Iris 1.11.7은 Vulkan에서 셰이더팩을 지원하지 않습니다. Sodium 0.9.2는 Vulkan을 지원합니다.
+
 ## 유지보수 경계
 
 26.3에서 합성 후 재생(entity, item, line, particle)은 Minecraft가 후처리 효과를 적용하기 전에 그립니다. `end_of_frame` 같은 후처리가 메인 타겟에서 재생 결과를 읽을 수 있습니다.

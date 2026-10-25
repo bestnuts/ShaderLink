@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 public final class RenderPassExecutionPolicy {
 
@@ -23,14 +24,28 @@ public final class RenderPassExecutionPolicy {
 
     private final ShaderPackState shaderPackState;
     private final boolean batchWorldItems;
+    private final BooleanSupplier openGlBackend;
 
     public RenderPassExecutionPolicy(ShaderPackState shaderPackState) {
         this(shaderPackState, false);
     }
 
     public RenderPassExecutionPolicy(ShaderPackState shaderPackState, boolean batchWorldItems) {
+        this(shaderPackState, batchWorldItems, () -> true);
+    }
+
+    /**
+     * @param openGlBackend whether the graphics backend is OpenGL; the post-composite replay draws with
+     *        OpenGL directly, so world items are submitted directly and nothing is replayed otherwise
+     */
+    public RenderPassExecutionPolicy(
+            ShaderPackState shaderPackState,
+            boolean batchWorldItems,
+            BooleanSupplier openGlBackend
+    ) {
         this.shaderPackState = Objects.requireNonNull(shaderPackState, "shaderPackState");
         this.batchWorldItems = batchWorldItems;
+        this.openGlBackend = Objects.requireNonNull(openGlBackend, "openGlBackend");
     }
 
     public static RenderPassExecutionPolicy allowAll() {
@@ -46,6 +61,7 @@ public final class RenderPassExecutionPolicy {
         RenderPassType passType = Objects.requireNonNull(type, "type");
         return shaderPackState.active()
                 && !shaderPackState.renderingShadowPass()
+                && openGlBackend.getAsBoolean()
                 && (passType == RenderPassType.ENTITY
                 || passType == RenderPassType.LINE
                 || passType == RenderPassType.PARTICLE);
@@ -69,7 +85,8 @@ public final class RenderPassExecutionPolicy {
         ItemDisplayContext displayContext = Objects.requireNonNull(context, "context");
         return !shaderPackState.renderingShadowPass()
                 && (shaderPackState.active() || batchWorldItems)
-                && displayContext != ItemDisplayContext.GUI;
+                && displayContext != ItemDisplayContext.GUI
+                && openGlBackend.getAsBoolean();
     }
 
     public boolean capturesAvatarDepth() {

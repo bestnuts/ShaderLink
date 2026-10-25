@@ -50,6 +50,31 @@ class AdaptiveFullscreenPassDeviceTest {
         assertEquals(1, postComposite.closes);
     }
 
+    @Test
+    void keepsTheMinecraftDeviceOnANonOpenGlBackend() {
+        RecordingDevice minecraft = new RecordingDevice();
+        RecordingDevice postComposite = new RecordingDevice();
+        AdaptiveFullscreenPassDevice device = new AdaptiveFullscreenPassDevice(
+                () -> true,
+                () -> false,
+                minecraft,
+                postComposite
+        );
+        CompiledRenderPass pass = pipeline(
+                "shaderlink:test",
+                pass("fullscreen", BlendMode.OPAQUE, 0)
+        ).passes().getFirst();
+        RenderTarget target = target("main", 320, 180);
+
+        device.draw(pass, target, new PassBindings(Map.of(), Map.of()));
+        device.copy(target, target);
+
+        assertEquals(1, minecraft.draws);
+        assertEquals(1, minecraft.copies);
+        assertEquals(0, postComposite.draws);
+        assertEquals(0, postComposite.copies);
+    }
+
     private static final class RecordingDevice implements FullscreenPassDevice {
 
         private int draws;

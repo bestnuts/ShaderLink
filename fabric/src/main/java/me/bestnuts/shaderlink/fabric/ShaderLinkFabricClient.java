@@ -14,6 +14,7 @@ import me.bestnuts.shaderlink.fabric.binding.ShaderLinkGeometryUniformBridge;
 import me.bestnuts.shaderlink.fabric.compat.ShaderPackStates;
 import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 import me.bestnuts.shaderlink.fabric.compat.GeometryDepthSources;
+import me.bestnuts.shaderlink.fabric.compat.GraphicsBackend;
 import me.bestnuts.shaderlink.fabric.compat.IrisPipelineFixes;
 import me.bestnuts.shaderlink.fabric.render.FabricLevelRenderAdapter;
 import me.bestnuts.shaderlink.fabric.render.EntityPipelineRenderer;
@@ -52,7 +53,8 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
     private final RenderPassExecutionPolicy executionPolicy = new RenderPassExecutionPolicy(
             shaderPackState,
             FabricLoader.getInstance().isModLoaded("sodium")
-                    || FabricLoader.getInstance().isModLoaded("iris")
+                    || FabricLoader.getInstance().isModLoaded("iris"),
+            GraphicsBackend::isOpenGl
     );
     private final PipelineRegistryImpl pipelineRegistry = new PipelineRegistryImpl();
     private final PreparedPipelineRegistry preparedPipelineRegistry = new PreparedPipelineRegistry();

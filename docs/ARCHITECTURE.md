@@ -56,7 +56,7 @@ ShaderLink는 리소스팩의 셰이더를 로드하고 적절한 렌더 시점�
 - 원본 Iris 렌더를 대체한 모델에는 원본 셰이더팩의 재질·반사 효과가 자동 승계되지 않습니다.
 - 바인딩은 `PreparedShaderProgram.bindings(env)`로 컴파일 경로의 매크로 환경을 넘겨 조회합니다. 인자 없는 `bindings()`는 모든 분기의 선언이며 식별용으로만 씁니다. 변형이나 define을 추가하면 양쪽 트리의 `MinecraftShaderEnvironments`가 실제 컴파일 매크로와 같은지 확인합니다.
 - 현재 Iris depth 취득에는 reflection이 있으며, 1.21.11에는 Iris bypass 연동이 있습니다. “Iris 내부 구현에 전혀 의존하지 않는다”는 보장은 성립하지 않습니다.
-- OpenGL 재생 경로가 존재하므로 Vulkan 대응은 백엔드 이름 교체만으로 끝나지 않습니다. Vulkan은 현재 지원·검증 범위 밖입니다.
+- OpenGL 재생 경로가 존재하므로 Vulkan 대응은 백엔드 이름 교체만으로 끝나지 않습니다. 26.3에서 OpenGL이 아닌 백엔드면 `RenderPassExecutionPolicy`와 `AdaptiveFullscreenPassDevice`가 OpenGL 직접 경로를 끕니다. 새 OpenGL 직접 호출을 추가할 때는 같은 조건을 거치게 합니다. Vulkan 실행은 검증되지 않았습니다.
 
 ## 26.3 렌더링 계층
 
