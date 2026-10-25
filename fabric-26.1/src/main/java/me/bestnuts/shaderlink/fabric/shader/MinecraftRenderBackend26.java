@@ -1,5 +1,6 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
@@ -78,8 +79,9 @@ public final class MinecraftRenderBackend26 implements RenderBackend {
                 .withCull(pass.definition().renderState().cull())
                 .withColorTargetState(colorTarget(pass.definition().blendMode(), pass.definition().renderState().colorWrite()))
                 .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
-        pass.program().bindings().samplerNames().forEach(builder::withSampler);
-        pass.program().bindings().uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
+        ShaderBindings bindings = MinecraftShaderEnvironments.variantBindings(pass, MinecraftProgramVariant.DEFAULT);
+        bindings.samplerNames().forEach(builder::withSampler);
+        bindings.uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
         return builder.build();
     }
 

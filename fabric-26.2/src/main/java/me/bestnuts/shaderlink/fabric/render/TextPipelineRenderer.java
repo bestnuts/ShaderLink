@@ -1,5 +1,6 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.common.pipeline.CompiledPipelineRegistry;
@@ -77,7 +78,9 @@ public final class TextPipelineRenderer {
             RenderType original
     ) {
         MinecraftProgramVariant variant = variant(original);
-        List<String> samplers = pass.prepared().program().bindings().samplerNames().stream()
+        List<String> samplers = MinecraftShaderEnvironments.variantBindings(pass.prepared(), variant)
+                .samplerNames()
+                .stream()
                 .filter(variant::usesSampler)
                 .toList();
         return new GeometryPipelineSelection(program.pipeline(variant), samplers);

@@ -1,6 +1,7 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
 
 import java.util.Objects;
 import java.util.Set;
@@ -27,22 +28,26 @@ final class BlockShaderBindingPolicy {
     }
 
     void validate(PreparedRenderPass pass) {
-        PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
+        validate(Objects.requireNonNull(pass, "pass").program().bindings());
+    }
+
+    void validate(ShaderBindings bindings) {
+        Objects.requireNonNull(bindings, "bindings");
         rejectUnsupported(
                 "sampler",
-                renderPass.program().bindings().samplerNames(),
+                bindings.samplerNames(),
                 SAMPLERS
         );
         rejectUnsupported(
                 "uniform block",
-                renderPass.program().bindings().uniformBlockNames(),
+                bindings.uniformBlockNames(),
                 UNIFORM_BLOCKS,
                 customUniformBlock
         );
-        if (!renderPass.program().bindings().samplerNames().contains("Sampler0")) {
+        if (!bindings.samplerNames().contains("Sampler0")) {
             throw new IllegalArgumentException("Block pass requires Sampler0");
         }
-        if (!renderPass.program().bindings().uniformBlockNames().contains("ChunkSection")) {
+        if (!bindings.uniformBlockNames().contains("ChunkSection")) {
             throw new IllegalArgumentException("Block pass requires ChunkSection");
         }
     }

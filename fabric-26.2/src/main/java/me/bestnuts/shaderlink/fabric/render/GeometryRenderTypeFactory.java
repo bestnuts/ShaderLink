@@ -1,5 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.mixin.accessor.RenderSetupAccessor;
 import me.bestnuts.shaderlink.fabric.mixin.accessor.RenderTypeAccessor;
@@ -25,7 +27,8 @@ final class GeometryRenderTypeFactory {
     GeometryRenderTypeFactory(String namePrefix) {
         this(namePrefix, (program, pass, original) -> new GeometryPipelineSelection(
                 program.pipeline(),
-                pass.prepared().program().bindings().samplerNames()
+                MinecraftShaderEnvironments.variantBindings(pass.prepared(), MinecraftProgramVariant.DEFAULT)
+                        .samplerNames()
         ));
     }
 

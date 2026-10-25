@@ -1,5 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL31;
@@ -26,11 +28,12 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
 
     static OpenGlRuntimeProgram compile(PreparedRenderPass pass) {
         PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
+        ShaderBindings bindings = MinecraftShaderEnvironments.openGlBindings(renderPass);
         return compile(
                 renderPass.program().vertexSource().content(),
                 renderPass.program().fragmentSource().content(),
-                renderPass.program().bindings().samplerNames(),
-                renderPass.program().bindings().uniformBlockNames(),
+                bindings.samplerNames(),
+                bindings.uniformBlockNames(),
                 renderPass.definition().name()
         );
     }

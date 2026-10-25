@@ -1,5 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -51,7 +53,10 @@ final class MinecraftBlockPassDevice implements BlockPassDevice {
             CompiledRenderPass pass,
             ChunkSectionsToRender sections
     ) {
-        List<String> samplers = pass.prepared().program().bindings().samplerNames();
+        List<String> samplers = MinecraftShaderEnvironments.variantBindings(
+                pass.prepared(),
+                MinecraftProgramVariant.DEFAULT
+        ).samplerNames();
         GpuSampler atlasSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
         commands.bindTexture("Sampler0", sections.textureView(), atlasSampler);
         if (samplers.contains("Sampler2")) {

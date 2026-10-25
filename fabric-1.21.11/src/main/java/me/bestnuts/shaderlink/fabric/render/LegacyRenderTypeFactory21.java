@@ -1,5 +1,6 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftCompiledProgram;
 import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
@@ -50,7 +51,7 @@ final class LegacyRenderTypeFactory21 {
     private @Nullable RenderType create(CompiledRenderPass pass, RenderType original) {
         if (!(pass.program() instanceof MinecraftCompiledProgram program)) throw new IllegalArgumentException("Pass was not compiled by MinecraftRenderBackend21");
         LegacyRenderSetupAccessor state = (LegacyRenderSetupAccessor) (Object) ((LegacyRenderTypeAccessor) original).shaderlink$state();
-        List<String> samplers = pass.prepared().program().bindings().samplerNames();
+        List<String> samplers = MinecraftShaderEnvironments.variantBindings(pass.prepared(), variant).samplerNames();
         RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(program.pipeline(variant));
         if (!copyTextures(builder, state.shaderlink$textures(), samplers)) return null;
         if (samplers.contains("Sampler1")) {

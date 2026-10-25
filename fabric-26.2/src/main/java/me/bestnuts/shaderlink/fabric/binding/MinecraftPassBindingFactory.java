@@ -1,5 +1,8 @@
 package me.bestnuts.shaderlink.fabric.binding;
 
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftProgramVariant;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 
@@ -37,13 +40,17 @@ public final class MinecraftPassBindingFactory {
         RenderTarget inputTarget = Objects.requireNonNull(colorInput, "colorInput");
         RenderTarget depthTarget = Objects.requireNonNull(depthSource, "depthSource");
         Map<String, TextureBinding> textures = new LinkedHashMap<>();
+        ShaderBindings bindings = MinecraftShaderEnvironments.variantBindings(
+                pass.prepared(),
+                MinecraftProgramVariant.DEFAULT
+        );
 
-        for (String sampler : pass.prepared().program().bindings().samplerNames()) {
+        for (String sampler : bindings.samplerNames()) {
             textures.put(sampler, this.textures.resolve(sampler, inputTarget, depthTarget));
         }
 
         return new PassBindings(
-                uniformBuffers.update(pass.prepared().program().bindings().uniformBlockNames()),
+                uniformBuffers.update(bindings.uniformBlockNames()),
                 textures
         );
     }

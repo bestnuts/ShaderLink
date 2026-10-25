@@ -1,5 +1,6 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -49,7 +50,9 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
     public CompiledProgram compile(PreparedRenderPass renderPass) {
         PreparedRenderPass pass = Objects.requireNonNull(renderPass, "renderPass");
         RenderSystem.assertOnRenderThread();
-        if (pass.definition().type() == RenderPassType.MAP) mapBindings.validate(pass);
+        if (pass.definition().type() == RenderPassType.MAP) {
+            mapBindings.validate(MinecraftShaderEnvironments.variantBindings(pass, MinecraftProgramVariant.DEFAULT));
+        }
 
         try {
             MinecraftShaderLocation vertexResource = resourceMapper.map(pass.program().vertexSource().resource());
@@ -66,7 +69,10 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
                 compileVariant(pass, vertex, fragment, device, MinecraftProgramVariant.ITEM_FIRST_PERSON, variants);
             }
             if (pass.definition().type().executionKind() != me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind.POST_PROCESS) {
-                variants.values().forEach(variant -> uniformBindings.register(variant.pipeline(), pass.program().bindings().uniformBlockNames()));
+                variants.forEach((variant, compiled) -> uniformBindings.register(
+                        compiled.pipeline(),
+                        MinecraftShaderEnvironments.variantBindings(pass, variant).uniformBlockNames()
+                ));
             }
             return new MinecraftCompiledProgram(variants, () -> variants.values().forEach(variant -> uniformBindings.unregister(variant.pipeline())));
         } catch (java.io.IOException exception) {
@@ -110,8 +116,9 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
         if (blend != null) builder.withBlend(blend);
         ColorWriteMask colorWrite = pass.definition().renderState().colorWrite();
         builder.withColorWrite(colorWrite != ColorWriteMask.NONE, colorWrite == ColorWriteMask.RGBA);
-        pass.program().bindings().samplerNames().forEach(builder::withSampler);
-        pass.program().bindings().uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
+        ShaderBindings bindings = MinecraftShaderEnvironments.variantBindings(pass, variant);
+        bindings.samplerNames().forEach(builder::withSampler);
+        bindings.uniformBlockNames().forEach(name -> builder.withUniform(name, UniformType.UNIFORM_BUFFER));
         variant.shaderDefines().forEach(builder::withShaderDefine);
         return builder.build();
     }
