@@ -185,6 +185,8 @@ float distance = shaderlink_view_distance(texCoord, depth);
 
 `#moj_import`와 함께 `#include <namespace:path>`도 같은 규칙으로 전개합니다. 26.3 바닐라 포함 파일은 서로를 `#include`로 가져옵니다.
 
+같은 파일은 한 번만 전개하고 이후의 포함은 주석으로 바꿉니다. 처음 포함이 `#if`/`#ifdef`/`#ifndef` 블록 안에 있었다면 그 전개가 컴파일 시 비활성일 수 있으므로, 이후의 포함마다 다시 전개하고 `SHADERLINK_INCLUDE_<번호>` 가드로 감쌉니다. 실제로 활성인 첫 전개만 남습니다. 조건 밖에서 한 번 전개된 뒤의 포함은 그대로 주석으로 바꿉니다. 이 이름의 매크로를 팩에서 정의하지 않습니다.
+
 ### BLOCK
 
 26.3은 `ModelViewMat`과 `TextureSize`를 `ChunkSection`에서 `TerrainUniform`으로 옮겼습니다. 또한 청크를 멀티드로우로 그릴 때는 청크 위치를 유니폼이 아닌 인스턴스 정점 속성으로 넘깁니다. ShaderLink는 BLOCK 패스를 일반 변형과 `MULTIDRAW_TERRAIN` 변형으로 컴파일하므로, 바닐라 `terrain.vsh`와 같은 구조로 작성합니다.

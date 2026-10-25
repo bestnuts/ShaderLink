@@ -4,10 +4,10 @@ import me.bestnuts.shaderlink.api.shader.ShaderResource;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,6 +19,10 @@ public final class MojangShaderImportReader implements ShaderSourceReader {
     private static final Pattern VERSION_DIRECTIVE = Pattern.compile(
             "(?m)^[\\t ]*#[\\t ]*version[\\t ]+(\\d+)\\b"
     );
+    private static final Pattern CONDITIONAL_DIRECTIVE = Pattern.compile(
+            "(?m)^[\\t ]*#[\\t ]*(if|ifdef|ifndef|endif)\\b"
+    );
+    private static final String INCLUDE_GUARD_PREFIX = "SHADERLINK_INCLUDE_";
     private static final Pattern NAMESPACE = Pattern.compile("[a-z0-9_.-]+");
     private static final Pattern RESOURCE_PATH = Pattern.compile("[a-z0-9/._-]+");
     private static final String INCLUDE_ROOT = "shaders/include/";
@@ -34,15 +38,22 @@ public final class MojangShaderImportReader implements ShaderSourceReader {
     public String read(ShaderResource resource) throws IOException {
         ShaderResource rootResource = Objects.requireNonNull(resource, "resource");
         ImportContext context = new ImportContext();
-        String source = process(rootResource, readResource(rootResource, null), 0, true, context);
+        String source = process(rootResource, readResource(rootResource, null), 0, true, false, context);
         return applyRootVersion(source, context.glslVersion);
     }
 
+    /**
+     * Expands imports in place. A resource is expanded only once, but an expansion inside a conditional
+     * block may be inactive when the shader is compiled, so a later import of the same resource cannot
+     * simply be dropped. Such a resource is expanded again at each import behind a generated include guard,
+     * which lets the compiler's own preprocessor keep the first active expansion.
+     */
     private String process(
             ShaderResource resource,
             String source,
             int sourceId,
             boolean root,
+            boolean conditional,
             ImportContext context
     ) throws IOException {
         if (context.importChain.size() >= MAX_IMPORT_DEPTH) {
@@ -55,6 +66,7 @@ public final class MojangShaderImportReader implements ShaderSourceReader {
 
         try {
             String versionedSource = processVersion(source, root, context);
+            ConditionalDepth depth = new ConditionalDepth(versionedSource);
             Matcher matcher = IMPORT_DIRECTIVE.matcher(versionedSource);
             StringBuilder result = new StringBuilder(versionedSource.length());
             int cursor = 0;
@@ -75,26 +87,43 @@ public final class MojangShaderImportReader implements ShaderSourceReader {
                     throw cyclicImport(context.importChain, importedResource);
                 }
 
-                if (!context.importedResources.add(importedResource)) {
+                boolean conditionalImport = conditional || depth.at(matcher.start()) > 0;
+                ImportState state = context.imports.get(importedResource);
+                if (state != null && state.unconditional) {
                     result.append("/*").append(matcher.group()).append("*/");
                     cursor = matcher.end();
                     continue;
                 }
+                if (state == null) {
+                    state = new ImportState(++context.sourceId, conditionalImport);
+                    context.imports.put(importedResource, state);
+                }
+                if (!conditionalImport) {
+                    state.unconditional = true;
+                }
 
-                int importedSourceId = ++context.sourceId;
                 String importedSource = readResource(importedResource, resource);
                 String processedImport = process(
                         importedResource,
                         importedSource,
-                        importedSourceId,
+                        state.sourceId,
                         false,
+                        state.guarded,
                         context
                 );
 
-                result.append("#line 0 ").append(importedSourceId).append('\n');
+                String guard = INCLUDE_GUARD_PREFIX + state.sourceId;
+                if (state.guarded) {
+                    result.append("#ifndef ").append(guard).append('\n');
+                    result.append("#define ").append(guard).append('\n');
+                }
+                result.append("#line 0 ").append(state.sourceId).append('\n');
                 result.append(processedImport);
                 if (!processedImport.endsWith("\n")) {
                     result.append('\n');
+                }
+                if (state.guarded) {
+                    result.append("#endif\n");
                 }
                 result.append("#line ")
                         .append(lineCount(versionedSource, matcher.end()))
@@ -272,9 +301,50 @@ public final class MojangShaderImportReader implements ShaderSourceReader {
 
     private static final class ImportContext {
 
-        private final Set<ShaderResource> importedResources = new HashSet<>();
+        private final Map<ShaderResource, ImportState> imports = new HashMap<>();
         private final List<ShaderResource> importChain = new ArrayList<>();
         private int sourceId;
         private int glslVersion;
+    }
+
+    private static final class ImportState {
+
+        private final int sourceId;
+        private final boolean guarded;
+        private boolean unconditional;
+
+        private ImportState(int sourceId, boolean guarded) {
+            this.sourceId = sourceId;
+            this.guarded = guarded;
+        }
+    }
+
+    /**
+     * Nesting depth of conditional blocks at a position in one source. It only counts the directives, so
+     * it says whether an import sits inside a conditional block, not whether that block is active.
+     */
+    private static final class ConditionalDepth {
+
+        private final List<Integer> positions = new ArrayList<>();
+        private final List<Integer> deltas = new ArrayList<>();
+
+        private ConditionalDepth(String source) {
+            Matcher matcher = CONDITIONAL_DIRECTIVE.matcher(source);
+            while (matcher.find()) {
+                if (isCommented(source, matcher.start())) {
+                    continue;
+                }
+                positions.add(matcher.start());
+                deltas.add(matcher.group(1).equals("endif") ? -1 : 1);
+            }
+        }
+
+        private int at(int position) {
+            int depth = 0;
+            for (int index = 0; index < positions.size() && positions.get(index) < position; index++) {
+                depth += deltas.get(index);
+            }
+            return depth;
+        }
     }
 }

@@ -4,8 +4,12 @@ import me.bestnuts.shaderlink.api.shader.ShaderResource;
 import org.junit.jupiter.api.Test;
 
 import java.io.FileNotFoundException;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -100,6 +104,76 @@ class MojangShaderImportReaderTest {
 
         assertEquals(1, occurrences(source, "float fog_value = 1.0;"));
         assertTrue(source.contains("/*#moj_import <minecraft:fog.glsl>*/"));
+    }
+
+    @Test
+    void reexpandsImportFirstSeenInsideConditionalBlock() throws Exception {
+        ShaderResource oit = new ShaderResource("minecraft", "shaders/include/oit_common.glsl");
+        ShaderResource projection = new ShaderResource("minecraft", "shaders/include/projection.glsl");
+        Map<ShaderResource, String> sources = Map.of(
+                ROOT, """
+                        #version 330
+                        #ifdef OIT
+                        #include <minecraft:oit_common.glsl>
+                        #endif
+                        #include <minecraft:projection.glsl>
+                        void main() {}
+                        """,
+                oit, "#include <minecraft:projection.glsl>\n",
+                projection, "layout(std140) uniform Projection { mat4 ProjMat; };\n"
+        );
+
+        String source = reader(sources).read(ROOT);
+
+        assertEquals(1, occurrences(active(source, Set.of()), "uniform Projection"));
+        assertEquals(1, occurrences(active(source, Set.of("OIT")), "uniform Projection"));
+    }
+
+    @Test
+    void dropsImportsAfterAnUnconditionalExpansion() throws Exception {
+        ShaderResource fog = new ShaderResource("minecraft", "shaders/include/fog.glsl");
+        Map<ShaderResource, String> sources = Map.of(
+                ROOT, """
+                        #version 330
+                        #ifdef GLINT
+                        #include <minecraft:fog.glsl>
+                        #endif
+                        #include <minecraft:fog.glsl>
+                        #include <minecraft:fog.glsl>
+                        void main() {}
+                        """,
+                fog, "float fog_value = 1.0;\n"
+        );
+
+        String source = reader(sources).read(ROOT);
+
+        assertEquals(2, occurrences(source, "float fog_value = 1.0;"));
+        assertEquals(1, occurrences(source, "/*#include <minecraft:fog.glsl>*/"));
+        assertEquals(1, occurrences(active(source, Set.of()), "float fog_value = 1.0;"));
+        assertEquals(1, occurrences(active(source, Set.of("GLINT")), "float fog_value = 1.0;"));
+    }
+
+    @Test
+    void guardsImportsNestedInsideAConditionalExpansion() throws Exception {
+        ShaderResource glint = new ShaderResource("minecraft", "shaders/include/glint.glsl");
+        ShaderResource globals = new ShaderResource("minecraft", "shaders/include/globals.glsl");
+        Map<ShaderResource, String> sources = Map.of(
+                ROOT, """
+                        #version 330
+                        #ifdef GLINT
+                        #include <minecraft:glint.glsl>
+                        #endif
+                        #include <minecraft:globals.glsl>
+                        void main() {}
+                        """,
+                glint, "#include <minecraft:globals.glsl>\nfloat glint_value = GlintAlpha;\n",
+                globals, "layout(std140) uniform Globals { float GlintAlpha; };\n"
+        );
+
+        String source = reader(sources).read(ROOT);
+
+        assertEquals(1, occurrences(active(source, Set.of()), "uniform Globals"));
+        assertEquals(1, occurrences(active(source, Set.of("GLINT")), "uniform Globals"));
     }
 
     @Test
@@ -204,5 +278,31 @@ class MojangShaderImportReaderTest {
 
     private static int occurrences(String source, String value) {
         return source.split(Pattern.quote(value), -1).length - 1;
+    }
+
+    /**
+     * Lines a compiler would keep for the given macros. Only handles {@code #ifdef}, {@code #ifndef},
+     * {@code #endif} and {@code #define}, which is all the import tests produce.
+     */
+    private static String active(String source, Set<String> initialDefines) {
+        Set<String> defines = new HashSet<>(initialDefines);
+        Deque<Boolean> stack = new ArrayDeque<>();
+        StringBuilder result = new StringBuilder();
+        for (String line : source.split("\n")) {
+            String directive = line.strip();
+            boolean enabled = !stack.contains(false);
+            if (directive.startsWith("#ifdef ")) {
+                stack.push(defines.contains(directive.substring(7).strip()));
+            } else if (directive.startsWith("#ifndef ")) {
+                stack.push(!defines.contains(directive.substring(8).strip()));
+            } else if (directive.equals("#endif")) {
+                stack.pop();
+            } else if (directive.startsWith("#define ") && enabled) {
+                defines.add(directive.substring(8).strip().split("[\\t ]+")[0]);
+            } else if (enabled) {
+                result.append(line).append('\n');
+            }
+        }
+        return result.toString();
     }
 }
