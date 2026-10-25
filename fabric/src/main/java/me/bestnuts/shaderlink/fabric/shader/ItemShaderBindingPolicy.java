@@ -1,6 +1,7 @@
 package me.bestnuts.shaderlink.fabric.shader;
 
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
 
 import java.util.Objects;
 import java.util.Set;
@@ -23,20 +24,24 @@ final class ItemShaderBindingPolicy {
     }
 
     void validate(PreparedRenderPass pass) {
-        PreparedRenderPass renderPass = Objects.requireNonNull(pass, "pass");
+        validate(Objects.requireNonNull(pass, "pass").program().bindings());
+    }
+
+    void validate(ShaderBindings bindings) {
+        Objects.requireNonNull(bindings, "bindings");
         rejectUnsupported(
                 "sampler",
-                renderPass.program().bindings().samplerNames(),
+                bindings.samplerNames(),
                 SAMPLERS,
                 name -> false
         );
         rejectUnsupported(
                 "uniform block",
-                renderPass.program().bindings().uniformBlockNames(),
+                bindings.uniformBlockNames(),
                 UNIFORM_BLOCKS,
                 customUniformBlock
         );
-        if (!renderPass.program().bindings().samplerNames().contains("Sampler0")) {
+        if (!bindings.samplerNames().contains("Sampler0")) {
             throw new IllegalArgumentException("Item pass requires Sampler0");
         }
     }

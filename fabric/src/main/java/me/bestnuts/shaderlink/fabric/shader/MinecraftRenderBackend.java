@@ -15,6 +15,7 @@ import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 import me.bestnuts.shaderlink.common.backend.RenderBackend;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
 import me.bestnuts.shaderlink.common.shader.SpirvShaderAdapter;
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.RenderState;
 import me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind;
@@ -26,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.EnumMap;
 import java.util.Map;
@@ -69,25 +71,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
         PreparedRenderPass pass = Objects.requireNonNull(renderPass, "renderPass");
         RenderSystem.assertOnRenderThread();
 
-        if (pass.definition().type() == RenderPassType.ENTITY) {
-            entityBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.BLOCK) {
-            blockBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.ITEM) {
-            itemBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.PARTICLE) {
-            particleBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.LINE) {
-            lineBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.MAP) {
-            mapBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.GUI) {
-            guiBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.GUI_TEXTURED) {
-            guiTexturedBindings.validate(pass);
-        } else if (pass.definition().type() == RenderPassType.TEXT) {
-            textBindings.validate(pass);
-        }
+        List<MinecraftProgramVariant> programVariants = variants(pass.definition().type());
+        programVariants.forEach(variant -> validate(pass, variant));
 
         try {
             MinecraftShaderLocation vertexResource = resourceMapper.map(pass.program().vertexSource().resource());
@@ -107,8 +92,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
             );
             GpuDevice device = RenderSystem.getDevice();
             Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants =
-                    compileVariants(pass, vertex, fragment, device);
-            variants.keySet().forEach(variant -> registerUniforms(pass, variants.get(variant).pipeline()));
+                    compileVariants(pass, programVariants, vertex, fragment, device);
+            variants.forEach((variant, compiled) -> registerUniforms(pass, variant, compiled.pipeline()));
             return new MinecraftCompiledProgram(variants, () -> variants.values().forEach(variant -> {
                 geometryUniforms.unregister(variant.pipeline());
                 release(variant);
@@ -118,8 +103,59 @@ public final class MinecraftRenderBackend implements RenderBackend {
         }
     }
 
+    private static List<MinecraftProgramVariant> variants(RenderPassType type) {
+        if (type == RenderPassType.TEXT) {
+            // Text backgrounds are drawn as effect glyphs with the text render types, so background
+            // variants are never selected.
+            return Arrays.stream(MinecraftProgramVariant.values())
+                    .filter(variant -> variant != MinecraftProgramVariant.DEFAULT
+                            && variant != MinecraftProgramVariant.ITEM_FIRST_PERSON
+                            && variant != MinecraftProgramVariant.BLOCK_MULTIDRAW
+                            && !variant.isBackground())
+                    .toList();
+        }
+        if (type == RenderPassType.BLOCK) {
+            // Chunks drawn by the multi-draw strategy read their section data from an instanced
+            // vertex buffer, so they need a pipeline built for that layout.
+            return List.of(MinecraftProgramVariant.DEFAULT, MinecraftProgramVariant.BLOCK_MULTIDRAW);
+        }
+        return List.of(MinecraftProgramVariant.DEFAULT);
+    }
+
+    /**
+     * Validates the bindings the compiler sees for one variant. Branches only other variants compile may
+     * declare samplers or blocks this pass type cannot provide, so they are not checked here.
+     */
+    private void validate(PreparedRenderPass pass, MinecraftProgramVariant variant) {
+        try {
+            ShaderBindings bindings = MinecraftShaderEnvironments.spirvBindings(pass, variant);
+            switch (pass.definition().type()) {
+                case ENTITY -> entityBindings.validate(bindings);
+                case BLOCK -> blockBindings.validate(bindings, variant != MinecraftProgramVariant.BLOCK_MULTIDRAW);
+                case ITEM -> itemBindings.validate(bindings);
+                case PARTICLE -> particleBindings.validate(bindings);
+                case LINE -> lineBindings.validate(bindings);
+                case MAP -> mapBindings.validate(bindings);
+                case GUI -> guiBindings.validate(bindings);
+                case GUI_TEXTURED -> guiTexturedBindings.validate(bindings);
+                case TEXT -> textBindings.validate(bindings);
+                default -> {
+                }
+            }
+        } catch (IllegalArgumentException exception) {
+            if (variant == MinecraftProgramVariant.DEFAULT) {
+                throw exception;
+            }
+            throw new IllegalArgumentException(
+                    exception.getMessage() + " (" + variant.name().toLowerCase(java.util.Locale.ROOT) + " variant)",
+                    exception
+            );
+        }
+    }
+
     private Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> compileVariants(
             PreparedRenderPass pass,
+            List<MinecraftProgramVariant> programVariants,
             MinecraftRuntimeShader vertex,
             MinecraftRuntimeShader fragment,
             GpuDevice device
@@ -127,23 +163,8 @@ public final class MinecraftRenderBackend implements RenderBackend {
         Map<MinecraftProgramVariant, MinecraftCompiledProgram.PipelineVariant> variants =
                 new EnumMap<>(MinecraftProgramVariant.class);
         try {
-            if (pass.definition().type() == RenderPassType.TEXT) {
-                for (MinecraftProgramVariant variant : MinecraftProgramVariant.values()) {
-                    // Text backgrounds are drawn as effect glyphs with the text render types, so background
-                    // variants are never selected.
-                    if (variant != MinecraftProgramVariant.DEFAULT
-                            && variant != MinecraftProgramVariant.ITEM_FIRST_PERSON
-                            && !variant.isBackground()) {
-                        compileVariant(pass, vertex, fragment, device, variant, variants);
-                    }
-                }
-            } else {
-                compileVariant(pass, vertex, fragment, device, MinecraftProgramVariant.DEFAULT, variants);
-                if (pass.definition().type() == RenderPassType.BLOCK) {
-                    // Chunks drawn by the multi-draw strategy read their section data from an instanced
-                    // vertex buffer, so they need a pipeline built for that layout.
-                    compileVariant(pass, vertex, fragment, device, MinecraftProgramVariant.BLOCK_MULTIDRAW, variants);
-                }
+            for (MinecraftProgramVariant variant : programVariants) {
+                compileVariant(pass, vertex, fragment, device, variant, variants);
             }
         } catch (RuntimeException exception) {
             variants.values().forEach(this::release);
@@ -196,10 +217,13 @@ public final class MinecraftRenderBackend implements RenderBackend {
         variants.put(variant, new MinecraftCompiledProgram.PipelineVariant(pipeline, compiled));
     }
 
-    private void registerUniforms(PreparedRenderPass pass, RenderPipeline pipeline) {
+    private void registerUniforms(PreparedRenderPass pass, MinecraftProgramVariant variant, RenderPipeline pipeline) {
         if (pass.definition().type().executionKind() == RenderExecutionKind.GEOMETRY
                 || pass.definition().type().executionKind() == RenderExecutionKind.UI) {
-            geometryUniforms.register(pipeline, pass.program().bindings().uniformBlockNames());
+            geometryUniforms.register(
+                    pipeline,
+                    MinecraftShaderEnvironments.spirvBindings(pass, variant).uniformBlockNames()
+            );
         }
     }
 
@@ -283,7 +307,7 @@ public final class MinecraftRenderBackend implements RenderBackend {
         }
 
         List<String> samplers = samplers(pass, variant);
-        List<String> uniformBlocks = pass.program().bindings().uniformBlockNames().stream()
+        List<String> uniformBlocks = MinecraftShaderEnvironments.spirvBindings(pass, variant).uniformBlockNames().stream()
                 .filter(name -> variant != MinecraftProgramVariant.BLOCK_MULTIDRAW || !name.equals("ChunkSection"))
                 .toList();
         if (!samplers.isEmpty() || !uniformBlocks.isEmpty()) {
@@ -330,10 +354,11 @@ public final class MinecraftRenderBackend implements RenderBackend {
     }
 
     private List<String> samplers(PreparedRenderPass pass, MinecraftProgramVariant variant) {
+        List<String> samplers = MinecraftShaderEnvironments.spirvBindings(pass, variant).samplerNames();
         if (pass.definition().type() != RenderPassType.TEXT) {
-            return pass.program().bindings().samplerNames();
+            return samplers;
         }
-        return pass.program().bindings().samplerNames().stream()
+        return samplers.stream()
                 .filter(variant::usesSampler)
                 .toList();
     }

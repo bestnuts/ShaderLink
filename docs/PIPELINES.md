@@ -145,6 +145,13 @@ GLSL의 discard는 이미 제출된 원본 draw를 취소하지 않습니다. ov
 
 sampler와 uniform block은 셰이더 선언 및 moj_import 전처리 결과에서 분석합니다. JSON에 uniform_blocks를 별도로 작성하지 않습니다.
 
+26.3에서는 ShaderLink가 각 변형을 컴파일할 때 쓰는 매크로로 `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`를 평가하고, 확실히 비활성인 분기의 선언을 바인딩 검사와 파이프라인 레이아웃에서 제외합니다. 변형 매크로는 BLOCK의 `MULTIDRAW_TERRAIN`과 TEXT의 `IS_GUI`, `IS_GRAYSCALE`, `IS_SEE_THROUGH`이며 다른 타입은 매크로 없이 컴파일합니다. 셰이더팩 활성 시의 OpenGL 재생 경로는 매크로 없이 평가합니다.
+
+- 기기에 따라 Minecraft가 추가하는 `RENDERPEARL_*`과 `VULKAN`, 그리고 `GL_`과 `__`로 시작하는 이름은 값을 알 수 없는 것으로 보고 양쪽 분기를 모두 남깁니다.
+- 함수형 매크로, 실수 비교처럼 평가하지 못하는 조건도 양쪽 분기를 남깁니다.
+- 선언 문법 오류(예: sampler 배열)는 분기와 관계없이 로드 오류입니다.
+- 26.2 이하는 아직 모든 분기의 선언을 검사합니다.
+
 ```glsl
 #moj_import <shaderlink:world.glsl>
 #moj_import <shaderlink:player.glsl>
@@ -181,7 +188,7 @@ float distance = shaderlink_view_distance(texCoord, depth);
 
 - 여러 줄에 걸친 `in`/`out` 선언과 인터페이스 블록(`out Block { ... } name;`)에는 location을 직접 적어야 합니다.
 - `uniform` 블록 멤버 순서는 버전마다 다릅니다. 바닐라 블록은 복사하지 말고 `#moj_import <minecraft:dynamictransforms.glsl>`처럼 가져옵니다. 26.3에서 `DynamicTransforms`와 `Globals`의 순서가 바뀌었습니다.
-- 바닐라 코어 셰이더 파일을 패스 셰이더로 직접 지정하는 방식은 26.3에서 지원하지 않습니다. 26.3 코어 셰이더에는 OIT 분기가 들어 있고, 바인딩 분석은 전처리 조건을 평가하지 않으므로 OIT 샘플러까지 요구하게 됩니다.
+- 26.3 코어 셰이더의 OIT와 GLINT 분기는 해당 매크로가 정의되지 않으므로 바인딩 검사에서 제외됩니다. 다만 바닐라 코어 셰이더 파일을 패스 셰이더로 그대로 지정하는 방식은 검증되지 않았습니다.
 
 `#moj_import`와 함께 `#include <namespace:path>`도 같은 규칙으로 전개합니다. 26.3 바닐라 포함 파일은 서로를 `#include`로 가져옵니다.
 
@@ -230,7 +237,7 @@ in float ChunkVisibility;
 
 26.3은 반투명 지형과 텍스트에 순서 무관 반투명(OIT)을 도입했습니다. ShaderLink가 만든 RenderType은 OIT 파이프라인을 갖지 않으므로 일반 경로로 그려집니다. OIT로 그려지는 반투명 지형 레이어에는 BLOCK 패스가 적용되지 않을 수 있습니다. 반투명 파티클이 OIT 단계로 그려질 때도 PARTICLE 패스는 적용되지 않습니다.
 
-바닐라 코어 셰이더를 덮어쓰는 팩이 `minecraft:oit.glsl`을 포함하면 OIT 샘플러가 선언되어 PARTICLE 패스에서 거부됩니다. ShaderLink 패스 셰이더에서는 OIT 분기를 빼고 작성합니다.
+`minecraft:oit.glsl`의 OIT 샘플러는 `#ifdef OIT` 안에 선언되므로 ShaderLink 패스 셰이더가 이 파일을 포함해도 바인딩 검사에서 제외됩니다. ShaderLink가 만든 RenderType은 OIT 단계로 그려지지 않으므로 OIT 분기는 실행되지 않습니다.
 
 ## 리로드와 외부 모드
 

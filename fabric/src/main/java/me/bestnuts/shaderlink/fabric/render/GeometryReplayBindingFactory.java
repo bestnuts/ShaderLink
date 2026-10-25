@@ -1,5 +1,7 @@
 package me.bestnuts.shaderlink.fabric.render;
 
+import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
+import me.bestnuts.shaderlink.fabric.shader.MinecraftShaderEnvironments;
 import me.bestnuts.shaderlink.common.pipeline.CompiledRenderPass;
 import me.bestnuts.shaderlink.fabric.binding.MinecraftUniformBufferManager;
 import me.bestnuts.shaderlink.fabric.binding.PassBindings;
@@ -29,7 +31,8 @@ final class GeometryReplayBindingFactory {
         for (PreparedRenderType.Texture texture : replayState.textures()) {
             textures.put(texture.name(), new TextureBinding(texture.textureView(), texture.sampler()));
         }
-        List<String> samplerNames = renderPass.prepared().program().bindings().samplerNames();
+        ShaderBindings bindings = MinecraftShaderEnvironments.openGlBindings(renderPass.prepared());
+        List<String> samplerNames = bindings.samplerNames();
         Map<String, TextureBinding> selected = new LinkedHashMap<>();
         for (String samplerName : samplerNames) {
             TextureBinding texture = textures.get(samplerName);
@@ -38,7 +41,7 @@ final class GeometryReplayBindingFactory {
             }
             selected.put(samplerName, texture);
         }
-        List<String> uniformNames = renderPass.prepared().program().bindings().uniformBlockNames();
+        List<String> uniformNames = bindings.uniformBlockNames();
         Map<String, com.mojang.renderpearl.api.buffers.GpuBufferSlice> uniforms = new LinkedHashMap<>(
                 frameUniforms.computeIfAbsent(renderPass, this::resolveFrameUniforms)
         );
@@ -54,7 +57,7 @@ final class GeometryReplayBindingFactory {
     private Map<String, com.mojang.renderpearl.api.buffers.GpuBufferSlice> resolveFrameUniforms(
             CompiledRenderPass pass
     ) {
-        List<String> names = pass.prepared().program().bindings().uniformBlockNames().stream()
+        List<String> names = MinecraftShaderEnvironments.openGlBindings(pass.prepared()).uniformBlockNames().stream()
                 .filter(name -> !name.equals("DynamicTransforms") && !name.equals("Projection"))
                 .toList();
         return uniformBuffers.update(names);

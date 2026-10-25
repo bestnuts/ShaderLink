@@ -79,6 +79,17 @@ class BlockShaderBindingPolicyTest {
     }
 
     @Test
+    void acceptsMultiDrawBindingsWithoutChunkSection() {
+        ShaderBindings bindings = new ShaderBindings(
+                List.of(new ShaderSamplerBinding("Sampler0", "sampler2D")),
+                List.of(new ShaderUniformBlockBinding("TerrainUniform", "terrain"))
+        );
+
+        assertDoesNotThrow(() -> policy.validate(bindings, false));
+        assertThrows(IllegalArgumentException.class, () -> policy.validate(bindings, true));
+    }
+
+    @Test
     void acceptsRegisteredCustomUniformBlocks() {
         BlockShaderBindingPolicy customPolicy = new BlockShaderBindingPolicy(
                 name -> name.equals("ShaderLinkWorld")
