@@ -23,6 +23,7 @@ public final class ItemPipelineRenderer {
     private final RenderPassExecutionPolicy executionPolicy;
     private final @Nullable ItemPostCompositeReplay postCompositeReplay;
     private final ItemSelectorMatcher selector = new ItemSelectorMatcher();
+    private final GroupedQueue<RenderType, DeferredQuad> deferred = new GroupedQueue<>();
     private volatile List<ScheduledRenderPass> passes = List.of();
 
     public ItemPipelineRenderer(CompiledPipelineRegistry pipelines) {
@@ -68,8 +69,7 @@ public final class ItemPipelineRenderer {
             RenderType originalType,
             PoseStack.Pose pose,
             BakedQuad quad,
-            QuadInstance quadInstance,
-            Function<RenderType, VertexConsumer> consumerFactory
+            QuadInstance quadInstance
     ) {
         ItemDisplayContext context = Objects.requireNonNull(displayContext, "displayContext");
         List<ScheduledRenderPass> matching = passes.stream()
@@ -101,12 +101,11 @@ public final class ItemPipelineRenderer {
         for (ScheduledRenderPass scheduled : matching) {
             RenderType renderType = renderTypes.resolve(scheduled.pass(), originalType);
             if (renderType != null) {
-                Objects.requireNonNull(consumerFactory.apply(renderType), "vertex consumer")
-                        .putBakedQuad(
-                                Objects.requireNonNull(pose, "pose"),
-                                Objects.requireNonNull(quad, "quad"),
-                                Objects.requireNonNull(quadInstance, "quadInstance")
-                        );
+                deferred.add(renderType, new DeferredQuad(
+                        Objects.requireNonNull(pose, "pose"),
+                        Objects.requireNonNull(quad, "quad"),
+                        copy(Objects.requireNonNull(quadInstance, "quadInstance"))
+                ));
                 RenderCompatibilityDiagnostics.instance().executedItem(context);
                 rendered = true;
             } else {
@@ -119,13 +118,54 @@ public final class ItemPipelineRenderer {
         return replaceOriginal && rendered;
     }
 
+    /**
+     * Writes the custom quads of one item submit, one render type at a time.
+     *
+     * <p>Switching the render type of a feature renderer prepares the type again and, in groups that
+     * cannot reorder, starts a new draw. Writing custom quads as they arrive switches twice for every
+     * matching quad, which turns a large model into thousands of draws. Holding them until the submit
+     * ends leaves the original quads in one run and each custom type in another.
+     */
+    public void flush(Function<RenderType, VertexConsumer> consumerFactory) {
+        Objects.requireNonNull(consumerFactory, "consumerFactory");
+        if (deferred.isEmpty()) {
+            return;
+        }
+        deferred.drain((renderType, quads) -> {
+            VertexConsumer consumer = Objects.requireNonNull(consumerFactory.apply(renderType), "vertex consumer");
+            for (DeferredQuad quad : quads) {
+                consumer.putBakedQuad(quad.pose(), quad.quad(), quad.instance());
+            }
+        });
+    }
+
+    /** Drops quads left over from a submit that did not finish. */
+    public void discardPending() {
+        deferred.clear();
+    }
+
     public void reset() {
+        deferred.clear();
         passes = List.of();
         renderTypes.clear();
         selector.clear();
         if (postCompositeReplay != null) {
             postCompositeReplay.reset();
         }
+    }
+
+    /** The feature renderer reuses one instance for every quad, so a deferred quad keeps its own values. */
+    private static QuadInstance copy(QuadInstance source) {
+        QuadInstance copy = new QuadInstance();
+        for (int vertex = 0; vertex < 4; vertex++) {
+            copy.setColor(vertex, source.getColor(vertex));
+            copy.setLightCoords(vertex, source.getLightCoords(vertex));
+        }
+        copy.setOverlayCoords(source.overlayCoords());
+        return copy;
+    }
+
+    private record DeferredQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
     }
 
     private ItemPostCompositeReplay requirePostCompositeReplay() {

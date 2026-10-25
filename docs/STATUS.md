@@ -39,6 +39,7 @@
 | 26.3 BLOCK | `renderLayers` 재사용과 멀티드로우 변형으로 재구현 | 드로우 전략별 인게임 확인, OIT 반투명 레이어 |
 | 26.3 PARTICLE | 레이어 텍스처와 인덱스 등록, 셰이더팩 ON 재생, vertex_color 선택자와 replace, 인게임에서 셰이더팩 ON end_of_frame 적용 확인 | replace 후 마커 숨김, 셰이더팩 OFF 회귀, OIT 반투명 파티클 |
 | 26.3 Iris 1.11.7 깊이 | 캡처 깊이 규약을 실측해 REVERSED로 변경, 1인칭 커스텀 ITEM 인게임 확인 | 다른 셰이더팩, ENTITY/LINE 재생 회귀 |
+| 26.3 ITEM 직접 제출 묶음 | 커스텀 쿼드를 아이템 제출 단위로 모아 RenderType별로 씀. Vulkan에서 item display 엔티티가 많은 장면의 렉 보고(OpenGL vanilla 프로필은 정상)에 대한 대응, 단위 테스트 통과(2026-10-25) | Vulkan 같은 장면 렉 재측정, OpenGL 회귀, 반투명 replace 순서 |
 | 26.3 Vulkan 안전장치 | OpenGL이 아닌 백엔드에서 world item 배치, 합성 후 재생, post-composite fullscreen을 끔. 정책·장치 단위 테스트 통과(2026-10-25) | Vulkan으로 예제 클라이언트 실행, 전 타입 화면 확인, Y 방향과 깊이 규약 |
 | 26.3 Iris TTF 표면 텍스트 | `TEXT_GRAYSCALE_POLYGON_OFFSET` 매핑 보정. 예제 iris 프로필과 TTF 글꼴 테스트 팩에서 수정 전 `Missing program` 로그, 수정 후 로그 사라짐과 표지판 글자 정상을 인게임 확인(2026-10-25) | 다른 셰이더팩, Iris 버전 변경 시 매핑 재확인 |
 

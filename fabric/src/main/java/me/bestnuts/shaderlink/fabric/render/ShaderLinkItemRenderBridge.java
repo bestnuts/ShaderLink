@@ -30,11 +30,25 @@ public final class ShaderLinkItemRenderBridge {
             RenderType originalType,
             PoseStack.Pose pose,
             BakedQuad quad,
-            QuadInstance quadInstance,
-            Function<RenderType, VertexConsumer> consumerFactory
+            QuadInstance quadInstance
     ) {
         ItemPipelineRenderer current = renderer;
-        return current != null && current.submit(displayContext, originalType, pose, quad, quadInstance, consumerFactory);
+        return current != null && current.submit(displayContext, originalType, pose, quad, quadInstance);
+    }
+
+    /** Writes the custom quads of the submit that just ended. */
+    public static void flush(Function<RenderType, VertexConsumer> consumerFactory) {
+        ItemPipelineRenderer current = renderer;
+        if (current != null) {
+            current.flush(consumerFactory);
+        }
+    }
+
+    public static void discardPending() {
+        ItemPipelineRenderer current = renderer;
+        if (current != null) {
+            current.discardPending();
+        }
     }
 
     public static synchronized void uninstall(ItemPipelineRenderer itemRenderer) {
