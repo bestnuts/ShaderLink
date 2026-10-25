@@ -10,6 +10,7 @@ import me.bestnuts.shaderlink.api.shader.ShaderProgramDefinition;
 import me.bestnuts.shaderlink.api.shader.ShaderResource;
 import me.bestnuts.shaderlink.common.shader.ShaderSourceLoader;
 import me.bestnuts.shaderlink.common.shader.MojangShaderImportReader;
+import me.bestnuts.shaderlink.common.shader.preprocess.PreprocessorEnvironment;
 import org.junit.jupiter.api.Test;
 
 import java.io.FileNotFoundException;
@@ -23,6 +24,25 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PipelinePreparerTest {
+
+    @Test
+    void exposesBindingsForAMacroEnvironment() {
+        PipelinePreparer preparer = new PipelinePreparer(new ShaderSourceLoader(resource -> resource.path().endsWith(".fsh")
+                ? "#ifdef GLINT\nuniform sampler2D GlintSampler;\n#endif\nuniform sampler2D Sampler0;\nvoid main() {}\n"
+                : "void main() {}\n"));
+
+        PreparedShaderProgram program = preparer.prepare(List.of(new ShaderPipelineDefinition(
+                "example:main",
+                List.of(pass("main", "shaders/core/main.vsh", "shaders/core/main.fsh"))
+        ))).getFirst().passes().getFirst().program();
+
+        assertEquals(List.of("GlintSampler", "Sampler0"), program.bindings().samplerNames());
+        assertEquals(List.of("Sampler0"), program.bindings(PreprocessorEnvironment.EMPTY).samplerNames());
+        assertEquals(
+                List.of("GlintSampler", "Sampler0"),
+                program.bindings(PreprocessorEnvironment.builder().define("GLINT").build()).samplerNames()
+        );
+    }
 
     @Test
     void preparesSourcesAndCachesSharedPrograms() {

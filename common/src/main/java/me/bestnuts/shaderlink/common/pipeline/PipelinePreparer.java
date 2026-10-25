@@ -8,6 +8,7 @@ import me.bestnuts.shaderlink.common.shader.ShaderSource;
 import me.bestnuts.shaderlink.common.shader.ShaderSourceLoader;
 import me.bestnuts.shaderlink.common.shader.ShaderStage;
 import me.bestnuts.shaderlink.common.shader.binding.GlslBindingAnalyzer;
+import me.bestnuts.shaderlink.common.shader.binding.ProgramBindings;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -71,7 +72,7 @@ public final class PipelinePreparer {
                         pass.program(),
                         vertexSource,
                         fragmentSource,
-                        bindingAnalyzer.analyze(vertexSource).merge(bindingAnalyzer.analyze(fragmentSource))
+                        ProgramBindings.analyze(bindingAnalyzer, vertexSource, fragmentSource)
                 );
                 preparedPasses.add(new PreparedRenderPass(pass, program));
             } catch (RuntimeException exception) {
