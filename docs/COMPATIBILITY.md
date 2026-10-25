@@ -22,12 +22,25 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 ## 26.3 Vulkan 백엔드
 
-26.3은 그래픽 API 옵션(`options.txt`의 `preferredGraphicsBackend`)으로 Vulkan을 고를 수 있습니다. 기본값은 OpenGL을 먼저 시도하고 실패하면 Vulkan을 씁니다. Vulkan 지원은 검증되지 않았으며, 현재는 OpenGL을 직접 호출하는 경로를 끄는 안전장치만 있습니다.
+26.3은 그래픽 API 옵션(`options.txt`의 `preferredGraphicsBackend`, 시작 인자 `--graphicsBackend`)으로 Vulkan을 고를 수 있습니다. 기본값은 OpenGL을 먼저 시도하고 실패하면 Vulkan을 씁니다. Vulkan은 지원 대상이지만 아직 인게임에서 확인하지 않았습니다. 현재는 OpenGL을 직접 호출하는 경로를 끄는 안전장치가 있습니다.
 
 - 백엔드는 `DeviceInfo.backendName()`으로 판정하고, OpenGL이 아니면 시작 후 처음 그릴 때 한 번 로그를 남깁니다.
 - world item 최적화 배치(Sodium 또는 Iris 설치 시)와 합성 후 재생, post-composite fullscreen을 쓰지 않습니다. world item은 직접 제출합니다.
 - 나머지 경로는 Minecraft GPU API(renderpearl)로 그리므로 백엔드와 무관하게 구현되어 있지만, Vulkan에서 실행해 확인하지 않았습니다. 화면 좌표의 Y 방향, 텍스처 원점, 깊이 규약이 OpenGL과 같게 보이는지도 확인 대기입니다.
 - Iris 1.11.7은 Vulkan에서 셰이더팩을 지원하지 않습니다. Sodium 0.9.2는 Vulkan을 지원합니다.
+
+Vulkan 확인 절차:
+
+```powershell
+.\gradlew.bat "-Pshaderlink.graphics=vulkan" :example:runClient
+.\gradlew.bat "-Pshaderlink.graphics=vulkan" "-Pshaderlink.compat=sodium" :example:runClient
+```
+
+1. 로그에서 `ShaderLink is running on the Vulkan graphics backend` 한 줄과 GPU 검증 오류 유무를 봅니다.
+2. 아래 "재현 가능한 확인 절차"의 3~7을 같은 순서로 수행합니다. 같은 장면을 OpenGL로도 찍어 비교합니다.
+3. fullscreen 패스와 `gl_Position`을 직접 계산하는 셰이더에서 상하 반전이 없는지, geometry 패스의 가림이 OpenGL과 같은지 봅니다.
+4. Sodium 프로필에서 replace 아이템이 직접 제출로 보이는지 확인합니다. OpenGL에서는 같은 아이템이 배치 경로를 탑니다.
+5. iris 프로필은 `options.txt`의 `preferredGraphicsBackend`를 `"vulkan"`으로 바꾼 뒤 셰이더팩 화면이 비활성인지와 크래시가 없는지만 봅니다.
 
 ## 유지보수 경계
 
@@ -35,7 +48,7 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 셰이더팩 합성 뒤 재생한 모델은 원래 셰이더팩의 재질·반사·그림자 처리를 자동 승계하지 않습니다. 일반 아이템을 보존하려면 ITEM 선택자를 좁혀야 합니다.
 
-현재 Iris 연동에는 공개 상태 조회뿐 아니라 depth 취득용 reflection과 1.21.11 bypass가 존재합니다. Iris 내부 구조 변경은 재검증 대상입니다. Vulkan은 지원·검증되지 않았습니다.
+현재 Iris 연동에는 공개 상태 조회뿐 아니라 depth 취득용 reflection과 1.21.11 bypass가 존재합니다. Iris 내부 구조 변경은 재검증 대상입니다. Vulkan에서는 Iris 셰이더팩을 쓸 수 없으므로 이 연동은 OpenGL에서만 동작합니다.
 
 Iris 1.11.7(26.3)에서는 reflection 대상 9곳(`IrisApi` 상태 조회, `Iris.getPipelineManager().getPipelineNullable()`, `renderTargets`, `depthSourceFb`, `getDepthTexture()`, `GlFramebuffer.getId()`)이 모두 같은 이름과 타입으로 남아 있고, `depthSourceFb`가 메인 깊이를 붙이는 경로도 그대로임을 바이트코드로 확인했습니다. 캡처 깊이는 26.2와 달리 reversed입니다. Iris 1.11.7이 역방향 깊이를 되돌리지 않고 셰이더팩 내부의 깊이 읽기만 뒤집기 때문이며, 인게임에서 깊이 버퍼를 읽어 확인했습니다.
 

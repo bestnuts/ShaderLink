@@ -71,7 +71,12 @@ Mixin 대상 메서드·필드와 `@At(INVOKE)` 호출, Iris 리플렉션 이름
 .\gradlew.bat :example:runClient
 .\gradlew.bat "-Pshaderlink.compat=sodium" :example:runClient
 .\gradlew.bat "-Pshaderlink.compat=iris" :example:runClient
+.\gradlew.bat "-Pshaderlink.graphics=vulkan" :example:runClient
 ```
+
+`-Pshaderlink.graphics`(`default`, `opengl`, `vulkan`)는 Minecraft에 `--graphicsBackend`를 넘깁니다.
+`-Pshaderlink.compat`과 함께 쓸 수 있습니다. Iris는 이 인자가 아니라 `example/run/options.txt`의
+`preferredGraphicsBackend`를 읽으므로, iris 프로필로 Vulkan을 확인할 때는 그 값도 맞춥니다.
 
 ## 작업 규칙
 
@@ -81,8 +86,11 @@ Mixin 대상 메서드·필드와 `@At(INVOKE)` 호출, Iris 리플렉션 이름
 - 렌더 동작을 바꾸면 `docs/STATUS.md`의 해당 행과, 계약이 바뀌었으면 `docs/PIPELINES.md`·
   `docs/COMPATIBILITY.md`를 같이 갱신합니다.
 - 커밋 메시지는 아래 커밋 규칙을 따릅니다.
-- 기능 추가와 구조 변경은 실제 사용·검증 근거를 바탕으로 합니다. Vulkan, NeoForge,
-  미지원 geometry 확장은 현재 범위 밖입니다.
+- 기능 추가와 구조 변경은 실제 사용·검증 근거를 바탕으로 합니다. NeoForge와 미지원 geometry
+  확장은 현재 범위 밖입니다.
+- 26.3의 Vulkan 백엔드는 지원 대상입니다. 새 렌더 경로는 Minecraft GPU API(renderpearl)로 작성하고,
+  OpenGL을 직접 호출해야 하면 `GraphicsBackend.isOpenGl()` 조건을 거치게 합니다. Vulkan에서 확인하지
+  않은 동작은 OpenGL 결과로 대신 판정하지 않습니다.
 - 문서는 한국어로 작성하며, 보장할 수 없는 호환성을 단정하지 않습니다.
 
 ## 커밋 규칙

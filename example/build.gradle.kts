@@ -24,6 +24,19 @@ require(compatibilityProfile in setOf("vanilla", "sodium", "iris")) {
     "shaderlink.compat must be vanilla, sodium, or iris"
 }
 
+// Graphics backend for runClient. Iris reads the backend from options.txt, not from this argument, so the
+// iris profile also needs preferredGraphicsBackend set there.
+val graphicsBackend = providers.gradleProperty("shaderlink.graphics").orNull
+require(graphicsBackend == null || graphicsBackend in setOf("default", "opengl", "vulkan")) {
+    "shaderlink.graphics must be default, opengl, or vulkan"
+}
+
+if (graphicsBackend != null) {
+    tasks.named<JavaExec>("runClient") {
+        args("--graphicsBackend", graphicsBackend)
+    }
+}
+
 base { archivesName.set("shaderlink-example") }
 
 dependencies {

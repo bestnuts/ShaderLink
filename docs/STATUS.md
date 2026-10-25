@@ -122,7 +122,8 @@ Iris 1.11.2는 월드 렌더 시작 시 `glClipControl(NEGATIVE_ONE_TO_ONE)`과 
 - Sampler0은 geometry에서 원본 텍스처 계약을 유지합니다. 별도 MarkerSampler는 도입하지 않았습니다.
 - ITEM 전체를 무조건 replace하지 않습니다. 일반 아이템 보존이 필요하면 명시적 선택자를 사용합니다.
 - 기능 추가와 구조 변경은 실제 사용·검증 근거를 바탕으로 합니다.
-- Vulkan, NeoForge 및 미지원 geometry의 확장은 현재 완성 조건에 자동 포함하지 않습니다.
+- NeoForge 및 미지원 geometry의 확장은 현재 완성 조건에 자동 포함하지 않습니다.
+- 26.3 Vulkan 백엔드는 지원 대상입니다(2026-10-25 결정). OpenGL 직접 호출 경로는 Vulkan에서 꺼지며, 그 기능의 Vulkan 대응은 측정 결과를 보고 정합니다.
 
 ## 갱신 방법
 
