@@ -30,6 +30,8 @@ Sodium이 청크 경로를 교체하면 바닐라 청크 훅 기반 BLOCK 캡처
 
 Iris 1.11.7(26.3)에서는 reflection 대상 9곳(`IrisApi` 상태 조회, `Iris.getPipelineManager().getPipelineNullable()`, `renderTargets`, `depthSourceFb`, `getDepthTexture()`, `GlFramebuffer.getId()`)이 모두 같은 이름과 타입으로 남아 있고, `depthSourceFb`가 메인 깊이를 붙이는 경로도 그대로임을 바이트코드로 확인했습니다. 캡처 깊이는 26.2와 달리 reversed입니다. Iris 1.11.7이 역방향 깊이를 되돌리지 않고 셰이더팩 내부의 깊이 읽기만 뒤집기 때문이며, 인게임에서 깊이 버퍼를 읽어 확인했습니다.
 
+Iris 1.11.7은 `TEXT_GRAYSCALE_POLYGON_OFFSET`에 셰이더팩 프로그램을 매핑하지 않습니다. 이 파이프라인은 TTF 글꼴처럼 grayscale 글리프를 표지판 같은 표면 위에 그릴 때 쓰이며, 바닐라에는 TTF 글꼴이 없으므로 TTF 글꼴을 넣은 리소스팩에서만 나타납니다. 매핑이 없으면 Iris가 `Missing program minecraft:pipeline/text_grayscale_polygon_offset in override list`를 기록하고 바닐라 프로그램으로 그립니다. 26.3의 `IrisPipelineFixes`는 클라이언트 시작 시 매핑이 없을 때만 `TEXT_GRAYSCALE`의 매핑을 복사합니다. reflection 대상은 `IrisPipelines`의 private static 필드 `coreShaderMap`(존재 확인용)과 public static 메서드 `copyPipeline(RenderPipeline, RenderPipeline)`이며, 바이트코드로 이름과 시그니처를 확인했습니다. 실패하면 경고만 남기고 Iris 동작을 바꾸지 않습니다. Iris가 이 매핑을 직접 추가하면 이 보정은 아무것도 하지 않습니다.
+
 ## 재현 가능한 확인 절차
 
 26.3 예제 실행 프로필 (Iris 1.11.7, Sodium 0.9.2):

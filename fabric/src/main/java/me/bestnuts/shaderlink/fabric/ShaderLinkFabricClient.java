@@ -14,6 +14,7 @@ import me.bestnuts.shaderlink.fabric.binding.ShaderLinkGeometryUniformBridge;
 import me.bestnuts.shaderlink.fabric.compat.ShaderPackStates;
 import me.bestnuts.shaderlink.fabric.compat.ShaderPackState;
 import me.bestnuts.shaderlink.fabric.compat.GeometryDepthSources;
+import me.bestnuts.shaderlink.fabric.compat.IrisPipelineFixes;
 import me.bestnuts.shaderlink.fabric.render.FabricLevelRenderAdapter;
 import me.bestnuts.shaderlink.fabric.render.EntityPipelineRenderer;
 import me.bestnuts.shaderlink.fabric.render.BlockPipelineRenderer;
@@ -135,6 +136,7 @@ public final class ShaderLinkFabricClient implements ClientModInitializer {
                 geometryUniformBindings,
                 this::refreshRenderers
         );
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> IrisPipelineFixes.apply());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> closeRenderResources());
     }
 
