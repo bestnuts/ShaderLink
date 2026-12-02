@@ -252,9 +252,34 @@ class PipelineLoaderTest {
         );
         assertEquals(ItemRenderMode.REPLACE, pipeline.passes().getFirst().itemRenderMode());
         assertFailure(
-                pass("entity", "example:main.vsh", ",\"selectors\":[{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]}]"),
+                pass("map", "example:main.vsh", ",\"selectors\":[{\"type\":\"position_y_below\",\"value\":-1000.0}]"),
                 "$.passes[0]",
-                "only supported for ITEM and PARTICLE"
+                "only supported for ITEM, ENTITY and PARTICLE"
+        );
+    }
+
+    @Test
+    void loadsEntityPositionSelectorsAndRejectsTextureMarkers() {
+        ShaderPipelineDefinition pipeline = load(pass(
+                "entity",
+                "example:main.vsh",
+                ",\"mode\":\"replace\",\"selectors\":{\"any\":["
+                        + "{\"type\":\"position_y_below\",\"value\":-512},"
+                        + "{\"type\":\"position_y_above\",\"value\":512}]}"
+        ));
+
+        assertEquals(
+                List.of(new ItemSelectorGroup(false, List.of(
+                        new ItemPositionYBelow(-512.0F),
+                        new ItemPositionYAbove(512.0F)
+                ))),
+                pipeline.passes().getFirst().itemSelectors()
+        );
+        assertEquals(ItemRenderMode.REPLACE, pipeline.passes().getFirst().itemRenderMode());
+        assertFailure(
+                pass("entity", "example:main.vsh", ",\"selectors\":{\"any\":[{\"type\":\"texture_marker\",\"rgb\":[0,0,0],\"alpha\":[17,20]}]}"),
+                "$.passes[0]",
+                "ENTITY selectors do not support texture_marker"
         );
     }
 

@@ -60,7 +60,9 @@ abstract class EntityModelSubmitInterceptor implements OrderedSubmitNodeCollecto
             @Nullable UvMapping uvMapping,
             int outlineColor
     ) {
-        delegate.submitModel(model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+        if (!submission.replacesOriginal(poseStack, color)) {
+            delegate.submitModel(model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
+        }
         submission.submit(delegate, model, state, poseStack, renderType, light, overlay, color, uvMapping, outlineColor);
     }
 

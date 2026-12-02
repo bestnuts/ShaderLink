@@ -14,7 +14,7 @@ import java.util.Objects;
 final class PostCompositeEntityModelSubmission implements EntityModelSubmission {
 
     private final EntityPostCompositeReplay replay;
-    private final List<CompiledRenderPass> passes;
+    private final EntityPassSelection selection;
     private final boolean captureDepth;
 
     PostCompositeEntityModelSubmission(
@@ -23,10 +23,13 @@ final class PostCompositeEntityModelSubmission implements EntityModelSubmission 
             boolean captureDepth
     ) {
         this.replay = Objects.requireNonNull(replay, "replay");
-        this.passes = List.copyOf(Objects.requireNonNull(passes, "passes")).stream()
-                .map(ScheduledRenderPass::pass)
-                .toList();
+        this.selection = new EntityPassSelection(passes);
         this.captureDepth = captureDepth;
+    }
+
+    @Override
+    public boolean replacesOriginal(PoseStack poseStack, int color) {
+        return EntityPassSelection.replaces(selection.matching(poseStack, color));
     }
 
     @Override
@@ -43,6 +46,9 @@ final class PostCompositeEntityModelSubmission implements EntityModelSubmission 
             int outlineColor
     ) {
         if (captureDepth) replay.captureDepth(model, state, poseStack, renderType, light, overlay, color, uvMapping);
+        List<CompiledRenderPass> passes = selection.matching(poseStack, color).stream()
+                .map(ScheduledRenderPass::pass)
+                .toList();
         if (!passes.isEmpty()) replay.capture(model, state, poseStack, renderType, light, overlay, color, uvMapping, passes);
     }
 }

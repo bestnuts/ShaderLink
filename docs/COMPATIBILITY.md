@@ -7,7 +7,7 @@
 | 대상 | 외부 셰이더팩 OFF | 외부 셰이더팩 ON |
 | --- | --- | --- |
 | fullscreen | 화면 패스 | 독립 합성 후 패스 |
-| entity 모델 | 모델 추가 제출 | geometry 캡처·재생 |
+| entity 모델 | 모델 추가 제출. 26.3 replace는 선택된 원본 생략 | geometry 캡처·재생. 26.3 replace는 선택된 원본 생략(그림자 패스 제외) |
 | item | 직접 제출 또는 최적화 배치 | GUI 직접 경로, world item 재생 |
 | line | outline 대체 | 캡처·재생 구현, 시각 검증 대기 |
 | map | 지도 geometry 대체 | 커스텀 생략, 원본 유지 |

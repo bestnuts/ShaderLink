@@ -39,7 +39,7 @@ assets/<namespace>/shaders/include/<name>.glsl
 | priority | 정수, 기본 0. 낮은 값 먼저 실행 |
 | stage | world-stage 타입의 지원 단계만 지정 가능 |
 | state | 렌더 상태. 아래 기본값 참조 |
-| selectors, mode | ITEM, PARTICLE(26.3). 아래 대체 규칙 참조 |
+| selectors, mode | ITEM, ENTITY(26.3), PARTICLE(26.3). 아래 대체 규칙 참조 |
 
 알 수 없는 필드는 오류입니다. 같은 실행 대상에서 priority, pipeline ID, JSON 패스 인덱스 순으로 정렬합니다.
 
@@ -243,6 +243,28 @@ in float ChunkVisibility;
 ```
 
 26.2에서 PARTICLE에 선택자나 mode를 쓰면 로드 오류입니다.
+
+### ENTITY
+
+26.3의 ENTITY 패스는 `selectors`와 `mode`를 받습니다. 모델은 정점이 만들어지기 전에 제출되므로 선택자는 모델 단위로 판정합니다.
+
+- `position_y_below`, `position_y_above`: pose를 적용한 모델 원점의 y를 비교합니다. ITEM처럼 정점마다 보지 않습니다. 원점에서 멀리 떨어진 부분은 판정에 들어가지 않습니다.
+- `vertex_color`: 모델을 제출할 때의 색(tint)을 검사합니다. 텍스처 색이 아닙니다.
+- `all`/`any` 그룹을 쓸 수 있고, `texture_marker`는 로드 오류입니다.
+
+선택자가 있으면 일치하는 모델에만 패스를 적용합니다. `mode: "replace"`는 일치하는 모델을 Minecraft에 제출하지 않습니다. 셰이더팩이 켜져 있으면 합성 뒤 재생으로 그리며, 셰이더팩의 그림자 패스에서는 원본을 그대로 둡니다. replace가 아닌 패스는 지금처럼 원본 뒤에 추가로 그립니다.
+
+item display 엔티티에 올린 플레이어 머리처럼 엔티티 렌더러 안에서 제출되는 특수 모델도 같은 경로를 거칩니다.
+
+```json
+"mode": "replace",
+"selectors": {"any": [
+  {"type": "position_y_below", "value": -512.0},
+  {"type": "position_y_above", "value": 512.0}
+]}
+```
+
+26.2와 1.21.11에서 ENTITY에 선택자나 mode를 쓰면 로드 오류입니다.
 
 ### 반투명과 OIT
 

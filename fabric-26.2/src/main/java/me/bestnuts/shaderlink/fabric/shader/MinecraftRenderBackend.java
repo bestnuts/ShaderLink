@@ -12,6 +12,7 @@ import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 import me.bestnuts.shaderlink.common.backend.RenderBackend;
 import me.bestnuts.shaderlink.common.pipeline.PreparedRenderPass;
 import me.bestnuts.shaderlink.common.shader.binding.ShaderBindings;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.RenderState;
 import me.bestnuts.shaderlink.api.pipeline.RenderExecutionKind;
@@ -65,6 +66,11 @@ public final class MinecraftRenderBackend implements RenderBackend {
         PreparedRenderPass pass = Objects.requireNonNull(renderPass, "renderPass");
         RenderSystem.assertOnRenderThread();
 
+        if (pass.definition().type() == RenderPassType.ENTITY
+                && (!pass.definition().itemSelectors().isEmpty()
+                || pass.definition().itemRenderMode() != ItemRenderMode.OVERLAY)) {
+            throw new IllegalArgumentException("Entity selectors and mode require Minecraft 26.3 or later");
+        }
         List<MinecraftProgramVariant> programVariants = variants(pass.definition().type());
         programVariants.forEach(variant -> validate(pass, variant));
 

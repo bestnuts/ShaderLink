@@ -16,6 +16,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import me.bestnuts.shaderlink.api.pipeline.BlendMode;
 import me.bestnuts.shaderlink.api.pipeline.ColorWriteMask;
 import me.bestnuts.shaderlink.api.pipeline.DepthTest;
+import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.common.backend.CompiledProgram;
 import me.bestnuts.shaderlink.common.backend.RenderBackend;
@@ -50,6 +51,11 @@ public final class MinecraftRenderBackend21 implements RenderBackend {
     public CompiledProgram compile(PreparedRenderPass renderPass) {
         PreparedRenderPass pass = Objects.requireNonNull(renderPass, "renderPass");
         RenderSystem.assertOnRenderThread();
+        if (pass.definition().type() == RenderPassType.ENTITY
+                && (!pass.definition().itemSelectors().isEmpty()
+                || pass.definition().itemRenderMode() != ItemRenderMode.OVERLAY)) {
+            throw new IllegalArgumentException("Entity selectors and mode require Minecraft 26.3 or later");
+        }
         if (pass.definition().type() == RenderPassType.MAP) {
             mapBindings.validate(MinecraftShaderEnvironments.variantBindings(pass, MinecraftProgramVariant.DEFAULT));
         }

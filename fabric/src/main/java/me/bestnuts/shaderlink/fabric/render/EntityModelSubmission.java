@@ -9,6 +9,12 @@ import org.jspecify.annotations.Nullable;
 
 interface EntityModelSubmission {
 
+    /**
+     * Whether a selected replace pass draws this model instead of Minecraft. Asked before the original
+     * is submitted, so a pass that only adds to the model still draws after it.
+     */
+    boolean replacesOriginal(PoseStack poseStack, int color);
+
     <S> void submit(
             OrderedSubmitNodeCollector delegate,
             Model<? super S> model,

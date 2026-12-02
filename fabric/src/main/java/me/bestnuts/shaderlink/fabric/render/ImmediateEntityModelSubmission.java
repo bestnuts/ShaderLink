@@ -13,15 +13,20 @@ import java.util.Objects;
 
 final class ImmediateEntityModelSubmission implements EntityModelSubmission {
 
-    private final List<ScheduledRenderPass> passes;
+    private final EntityPassSelection selection;
     private final GeometryRenderTypeFactory renderTypes;
 
     ImmediateEntityModelSubmission(
             List<ScheduledRenderPass> passes,
             GeometryRenderTypeFactory renderTypes
     ) {
-        this.passes = List.copyOf(Objects.requireNonNull(passes, "passes"));
+        this.selection = new EntityPassSelection(passes);
         this.renderTypes = Objects.requireNonNull(renderTypes, "renderTypes");
+    }
+
+    @Override
+    public boolean replacesOriginal(PoseStack poseStack, int color) {
+        return EntityPassSelection.replaces(selection.matching(poseStack, color));
     }
 
     @Override
@@ -37,7 +42,7 @@ final class ImmediateEntityModelSubmission implements EntityModelSubmission {
             @Nullable UvMapping uvMapping,
             int outlineColor
     ) {
-        for (ScheduledRenderPass scheduled : passes) {
+        for (ScheduledRenderPass scheduled : selection.matching(poseStack, color)) {
             CompiledRenderPass pass = scheduled.pass();
             RenderType shaderLinkType = renderTypes.resolve(pass, renderType);
             if (shaderLinkType != null) {
