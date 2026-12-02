@@ -9,6 +9,7 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.ShaderPipelineDefinition;
 import me.bestnuts.shaderlink.api.pipeline.WorldRenderStage;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYAbove;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
@@ -214,6 +215,22 @@ class PipelineLoaderTest {
         ShaderPipelineDefinition pipeline = load(pass("entity", "example:main.vsh", ""));
 
         assertEquals(RenderPassType.ENTITY, pipeline.passes().getFirst().type());
+    }
+
+    @Test
+    void loadsPositionYAboveSelector() {
+        ShaderPipelineDefinition pipeline = load(pass(
+                "item",
+                "example:main.vsh",
+                ",\"mode\":\"replace\",\"selectors\":[{\"type\":\"position_y_above\",\"value\":512}]"
+        ));
+
+        assertEquals(List.of(new ItemPositionYAbove(512.0F)), pipeline.passes().getFirst().itemSelectors());
+        assertFailure(
+                pass("item", "example:main.vsh", ",\"selectors\":[{\"type\":\"position_y_above\"}]"),
+                "$.passes[0].selectors[0].value",
+                "required field is missing"
+        );
     }
 
     @Test

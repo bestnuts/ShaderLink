@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
 import me.bestnuts.shaderlink.api.pipeline.ItemVertexColor;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYAbove;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
 import me.bestnuts.shaderlink.fabric.mixin.accessor.SpriteContentsAccessor;
@@ -43,11 +44,14 @@ final class ItemSelectorMatcher {
             return cache.computeIfAbsent(selector, ignored -> new IdentityHashMap<>())
                     .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker));
         }
-        ItemPositionYBelow position = (ItemPositionYBelow) selector;
+        boolean below = selector instanceof ItemPositionYBelow;
+        float limit = below
+                ? ((ItemPositionYBelow) selector).value()
+                : ((ItemPositionYAbove) selector).value();
         Vector3f transformed = new Vector3f();
         for (int vertex = 0; vertex < BakedQuad.VERTEX_COUNT; vertex++) {
             pose.pose().transformPosition(quad.position(vertex), transformed);
-            if (transformed.y() < position.value()) return true;
+            if (below ? transformed.y() < limit : transformed.y() > limit) return true;
         }
         return false;
     }

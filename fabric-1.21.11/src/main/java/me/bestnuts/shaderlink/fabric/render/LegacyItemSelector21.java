@@ -3,6 +3,7 @@ package me.bestnuts.shaderlink.fabric.render;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYAbove;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelectorGroup;
@@ -43,11 +44,14 @@ final class LegacyItemSelector21 {
             return cache.computeIfAbsent(selector, ignored -> new IdentityHashMap<>())
                     .computeIfAbsent(quad, bakedQuad -> contains(bakedQuad, marker));
         }
-        ItemPositionYBelow position = (ItemPositionYBelow) selector;
+        boolean below = selector instanceof ItemPositionYBelow;
+        float limit = below
+                ? ((ItemPositionYBelow) selector).value()
+                : ((ItemPositionYAbove) selector).value();
         Vector3f transformed = new Vector3f();
         for (int vertex = 0; vertex < BakedQuad.VERTEX_COUNT; vertex++) {
             pose.pose().transformPosition(quad.position(vertex), transformed);
-            if (transformed.y() < position.value()) return true;
+            if (below ? transformed.y() < limit : transformed.y() > limit) return true;
         }
         return false;
     }

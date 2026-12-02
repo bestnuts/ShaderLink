@@ -17,6 +17,7 @@ import me.bestnuts.shaderlink.api.pipeline.RenderPassDefinition;
 import me.bestnuts.shaderlink.api.pipeline.RenderState;
 import me.bestnuts.shaderlink.api.pipeline.RenderPassType;
 import me.bestnuts.shaderlink.api.pipeline.ItemTextureMarker;
+import me.bestnuts.shaderlink.api.pipeline.ItemPositionYAbove;
 import me.bestnuts.shaderlink.api.pipeline.ItemPositionYBelow;
 import me.bestnuts.shaderlink.api.pipeline.ItemRenderMode;
 import me.bestnuts.shaderlink.api.pipeline.ItemSelector;
@@ -175,6 +176,10 @@ public final class PipelineLoader {
         if (type.equals("position_y_below")) {
             rejectUnknownFields(selector, Set.of("type", "value"), path, id);
             return new ItemPositionYBelow(number(required(selector, "value", path, id), path + ".value", id));
+        }
+        if (type.equals("position_y_above")) {
+            rejectUnknownFields(selector, Set.of("type", "value"), path, id);
+            return new ItemPositionYAbove(number(required(selector, "value", path, id), path + ".value", id));
         }
         if (type.equals("vertex_color")) {
             rejectUnknownFields(selector, Set.of("type", "red", "green", "blue"), path, id);
