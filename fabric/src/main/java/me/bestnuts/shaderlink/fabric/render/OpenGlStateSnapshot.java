@@ -187,10 +187,12 @@ final class OpenGlStateSnapshot {
         List<TextureUnitState> states = new ArrayList<>(count);
         for (int unit = 0; unit < count; unit++) {
             GL13.glActiveTexture(GL13.GL_TEXTURE0 + unit);
+            // SAMPLER_BINDING is state of the active texture unit, not an indexed binding. Some drivers
+            // accept the indexed query, but AMD and Intel follow the specification and reject it.
             states.add(new TextureUnitState(
                     unit,
                     GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D),
-                    GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, unit)
+                    GL11.glGetInteger(GL33.GL_SAMPLER_BINDING)
             ));
         }
         GL13.glActiveTexture(activeTexture);

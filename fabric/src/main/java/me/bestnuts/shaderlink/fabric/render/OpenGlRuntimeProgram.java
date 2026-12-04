@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 final class OpenGlRuntimeProgram implements AutoCloseable {
 
     private static final Pattern VULKAN_INDEX = Pattern.compile("\\bgl_(?:VertexIndex|InstanceIndex)\\b");
-    private static final Pattern VERSION = Pattern.compile("(?m)^[\\t ]*#[\\t ]*version[^\\r\\n]*");
 
     private final int id;
     private final List<String> samplers;
@@ -45,20 +44,16 @@ final class OpenGlRuntimeProgram implements AutoCloseable {
 
     /**
      * Pack shaders may follow the Vulkan spelling of the vertex and instance index built-ins that
-     * Minecraft's own shaders use. OpenGL only knows the older names, so they are mapped back.
+     * Minecraft's own shaders use. OpenGL only knows the older names, so they are renamed in place.
+     * A macro named after a built-in is not portable: names starting with gl_ are reserved, and some
+     * drivers reject defining one.
      */
     static String openGlSource(String source) {
-        if (!VULKAN_INDEX.matcher(source).find()) {
+        Matcher matcher = VULKAN_INDEX.matcher(source);
+        if (!matcher.find()) {
             return source;
         }
-        Matcher version = VERSION.matcher(source);
-        if (!version.find()) {
-            return source;
-        }
-        int line = source.substring(0, version.end()).split("\n", -1).length;
-        return source.substring(0, version.end())
-                + "\n#define gl_VertexIndex gl_VertexID\n#define gl_InstanceIndex gl_InstanceID\n#line " + (line + 1)
-                + source.substring(version.end());
+        return matcher.replaceAll(match -> match.group().equals("gl_VertexIndex") ? "gl_VertexID" : "gl_InstanceID");
     }
 
     static OpenGlRuntimeProgram compile(

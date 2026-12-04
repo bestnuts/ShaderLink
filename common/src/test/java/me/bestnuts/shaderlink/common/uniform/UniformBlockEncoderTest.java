@@ -33,9 +33,10 @@ class UniformBlockEncoderTest {
         assertEquals(0, layout.offset("Scalar"));
         assertEquals(8, layout.offset("Pair"));
         assertEquals(16, layout.offset("Direction"));
-        assertEquals(32, layout.offset("Index"));
-        assertEquals(48, layout.offset("Matrix"));
-        assertEquals(112, layout.size());
+        // Like Minecraft's Std140SizeCalculator, a vec3 is aligned to 16 bytes but takes only 12.
+        assertEquals(28, layout.offset("Index"));
+        assertEquals(32, layout.offset("Matrix"));
+        assertEquals(96, layout.size());
     }
 
     @Test
@@ -59,9 +60,9 @@ class UniformBlockEncoderTest {
         assertEquals(3, data.getInt(12));
         assertEquals(4.0F, data.getFloat(16));
         assertEquals(6.0F, data.getFloat(24));
-        assertEquals(7, data.getInt(32));
-        assertEquals(1.0F, data.getFloat(48));
-        assertEquals(16.0F, data.getFloat(108));
+        assertEquals(7, data.getInt(28));
+        assertEquals(1.0F, data.getFloat(32));
+        assertEquals(16.0F, data.getFloat(92));
     }
 
     @Test

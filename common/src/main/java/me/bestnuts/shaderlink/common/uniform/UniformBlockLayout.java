@@ -53,11 +53,13 @@ public record UniformBlockLayout(
         };
     }
 
+    /** std140 sizes. A vec3 is aligned like a vec4 but only takes 12 bytes, so a scalar can follow it directly. */
     private static int size(UniformFieldType type) {
         return switch (type) {
             case FLOAT, INT -> 4;
             case VEC2, IVEC2 -> 8;
-            case VEC3, IVEC3, VEC4, IVEC4 -> 16;
+            case VEC3, IVEC3 -> 12;
+            case VEC4, IVEC4 -> 16;
             case MAT4 -> 64;
         };
     }

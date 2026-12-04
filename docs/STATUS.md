@@ -39,6 +39,7 @@
 | 26.3 BLOCK | `renderLayers` 재사용과 멀티드로우 변형으로 재구현 | 드로우 전략별 인게임 확인, OIT 반투명 레이어 |
 | 26.3 PARTICLE | 레이어 텍스처와 인덱스 등록, 셰이더팩 ON 재생, vertex_color 선택자와 replace, 인게임에서 셰이더팩 ON end_of_frame 적용 확인 | replace 후 마커 숨김, 셰이더팩 OFF 회귀, OIT 반투명 파티클 |
 | 26.3 Iris 1.11.7 깊이 | 캡처 깊이 규약을 실측해 REVERSED로 변경, 1인칭 커스텀 ITEM 인게임 확인 | 다른 셰이더팩, ENTITY/LINE 재생 회귀 |
+| GPU 제조사 호환 점검 | 코드 검토(2026-12-04): OpenGL 직접 경로의 샘플러 상태 조회를 규격 방식으로 수정(26.2, 26.3), 재생 경로의 gl_VertexIndex를 매크로 대신 식별자 치환, std140 vec3 크기를 Minecraft와 같은 12로 수정. 단위 테스트 통과 | AMD, Intel 내장 GPU에서 Sodium 설치 아이템 장면과 Iris ON 장면의 텍스처 확인 |
 | 26.3 ENTITY 선택자와 replace | 모델 원점 y와 제출 색으로 선택, replace는 원본 제출 생략. 26.2와 1.21.11은 로드 오류. 단위 테스트 통과(2026-12-02) | HyperFarm rig(플레이어 머리)로 셰이더팩 ON/OFF 인게임 확인 |
 | 26.3 ITEM 직접 제출 묶음 | 커스텀 쿼드를 아이템 제출 단위로 모아 RenderType별로 씀. Vulkan에서 item display 엔티티가 많은 장면의 렉 보고(OpenGL vanilla 프로필은 정상)에 대한 대응, 단위 테스트 통과(2026-10-25) | Vulkan 같은 장면 렉 재측정, OpenGL 회귀, 반투명 replace 순서 |
 | 26.3 Vulkan 안전장치 | OpenGL이 아닌 백엔드에서 world item 배치, 합성 후 재생, post-composite fullscreen을 끔. 정책·장치 단위 테스트 통과(2026-10-25) | Vulkan으로 예제 클라이언트 실행, 전 타입 화면 확인, Y 방향과 깊이 규약 |
